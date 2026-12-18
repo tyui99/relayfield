@@ -21,6 +21,7 @@ test('browser attachment, send, delayed answer and relay', async () => {
       const f=document.getElementById('files');
       f.onchange=()=>{document.getElementById('attachments').textContent=f.files[0].name};
       document.querySelector('[data-testid=send-button]').onclick=()=>{
+        const message=document.createElement('div');message.dataset.messageAuthorRole='user';message.textContent=document.getElementById('prompt-textarea').innerText;document.body.append(message);
         const stop=document.createElement('button');stop.dataset.testid='stop-button';stop.textContent='Stop';document.body.append(stop);
         const answer=document.createElement('div');answer.dataset.messageAuthorRole='assistant';answer.textContent='Reviewing…';document.body.append(answer);
         setTimeout(()=>{answer.textContent='Verify the regression and update the test.';stop.remove()},700);

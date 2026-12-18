@@ -51,3 +51,32 @@ test('handoff never accepts old assistant text or a different conversation', asy
   page.url=()=> 'https://chatgpt.com/c/b';
   assert.throws(()=>handoff.assertTarget());
 });
+
+test('linked artifacts are constrained to the selected workspace and explicit selection', async () => {
+  const { linkedArtifacts, chooseArtifact } = require('../src/artifacts.cjs');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(),'adaptive-links-'));
+  const child = path.join(dir,'result.md');
+  await fs.writeFile(child,'safe');
+  const list = await linkedArtifacts('[result](result.md) [external](../outside.md) [web](https://example.com/a.md)',dir);
+  assert.equal(list.length,1);
+  assert.equal(list[0].name,'result.md');
+  assert.equal((await chooseArtifact(list,'0'))[0].name,'result.md');
+  await assert.rejects(()=>chooseArtifact(list,'1'));
+});
+
+test('Codex return checks thread status and preserves the exact thread ID', async () => {
+  const { CodexSession } = require('../src/codex.cjs');
+  const calls=[];
+  const stub={
+    read: async id=>({id,active:false}),
+    request: async (method,params)=>{calls.push({method,params});return {turn:{id:'fixture-turn'}}}
+  };
+  await CodexSession.prototype.send.call(stub,'fixture-id','Review feedback');
+  assert.deepEqual(calls,[
+    {method:'thread/resume',params:{threadId:'fixture-id'}},
+    {method:'turn/start',params:{threadId:'fixture-id',input:[{type:'text',text:'Review feedback'}]}}
+  ]);
+  stub.read=async()=>({active:true});
+  await assert.rejects(()=>CodexSession.prototype.send.call(stub,'fixture-id','Review feedback'));
+  assert.equal(calls.length,2);
+});

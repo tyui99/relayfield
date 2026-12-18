@@ -181,8 +181,8 @@ app.whenReady().then(async () => {
         await fs.writeFile(snapshot,bytes,{mode:0o600});
         snapshots.push({...file,path:snapshot});
       }
-      await currentHandoff.send(prompt, snapshots);
       returnThreadId = sourceThread;
+      await currentHandoff.send(prompt, snapshots);
       emit('submitted', 'Waiting for a new reply in the selected conversation');
       reply = await currentHandoff.waitForReply({ signal: waitAbort.signal });
       emit('reply', reply);

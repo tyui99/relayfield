@@ -71,6 +71,8 @@ class ChatHandoff {
       throw new Error('Wait for the existing ChatGPT reply to finish.');
     }
     this.before = await this.page.locator('[data-message-author-role="assistant"]').count();
+    this.userBefore = await this.page.locator('[data-message-author-role="user"]').count();
+    this.sentPrompt = prompt;
     if (files.length) {
       // Use the page's normal attachment control, with explicitly selected files.
       const fileInput = this.page.locator('input[type=file]').first();
@@ -95,6 +97,17 @@ class ChatHandoff {
     while (Date.now() < deadline) {
       if (signal?.aborted) throw new Error('Stopped waiting for ChatGPT');
       this.assertTarget();
+      const users = this.page.locator('[data-message-author-role="user"]');
+      if (this.userBefore !== undefined) {
+        const total = await users.count();
+        if (total > this.userBefore + 1) throw new Error('Another message was added to this conversation during the handoff.');
+        if (total < this.userBefore + 1) {
+          await new Promise(resolve => setTimeout(resolve,500));
+          continue;
+        }
+        const submitted = (await users.last().innerText()).trim();
+        if (!submitted.includes(this.sentPrompt)) throw new Error('The submitted message did not match the expected prompt.');
+      }
       const answers = this.page.locator('[data-message-author-role="assistant"]');
       const count = await answers.count();
       const streaming = await this.page.locator('button[data-testid="stop-button"]').isVisible().catch(() => false);
