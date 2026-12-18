@@ -6,9 +6,9 @@ This early prototype contains the model-independent state tracker and a conserva
 
 ## Current status
 
-- Portable Python core. No third-party runtime dependencies.
+- Portable Python core. No third-party runtime dependencies. Three core checks passed on Apple Silicon macOS (Python 3.13) and a Linux aarch64 VM (Python 3.12).
 - Called by a local MiniWoB++ experiment with actual Mac and K500 models.
-- Native macOS cycle feedback explored separately in an upstream SGLive patch.
+- Native macOS cycle feedback tested separately in [SGLive PR #5414](https://github.com/sgl-project/sglang-omni/pull/5414).
 - Linux desktop, audio streaming, interruption and online inference adapters remain integration work.
 
 ## Research goals
