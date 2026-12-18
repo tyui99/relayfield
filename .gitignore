@@ -6,3 +6,8 @@ runs/
 *.npz
 *.log
 .DS_Store
+node_modules/
+dist/
+.pytest_cache/
+desktop/.npm/
+desktop/test-output/

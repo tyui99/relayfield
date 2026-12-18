@@ -1,0 +1,12 @@
+const { contextBridge, ipcRenderer } = require('electron');
+const call = (name, ...args) => ipcRenderer.invoke(name, ...args);
+contextBridge.exposeInMainWorld('desktop', {
+  settings: () => call('settings:get'), saveSettings: value => call('settings:save', value),
+  chooseFiles: () => call('files:choose'), addArtifact: id => call('files:add-artifact', id), clearFiles: () => call('files:clear'),
+  threads: search => call('codex:list', search), readThread: id => call('codex:read', id),
+  openChat: url => call('chat:open', url), sendChat: text => call('chat:send', text),
+  waitChat: () => call('chat:wait'), stopChat: () => call('chat:stop'),
+  sendCodex: text => call('codex:send', text),
+  transcribe: bytes => call('voice:transcribe', bytes), runTask: text => call('task:run', text),
+  docs: () => call('url:docs'), onActivity: callback => ipcRenderer.on('activity', (_, event) => callback(event))
+});

@@ -1,0 +1,48 @@
+{
+  "name": "adaptive-desktop-ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A local-first cross-platform desktop assistant with explicit handoffs",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "package:mac": "electron-builder --mac dir",
+    "package:linux": "electron-builder --linux dir"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "playwright-core": "1.61.1"
+  },
+  "build": {
+    "appId": "org.adaptivedesktop.app",
+    "productName": "Adaptive Desktop",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**",
+      "assets/**",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "assets/icon.png",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Record speech when you choose the microphone."
+      }
+    },
+    "linux": {
+      "category": "Utility",
+      "icon": "assets/icon.png"
+    }
+  },
+  "author": "Adaptive Desktop contributors",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  }
+}

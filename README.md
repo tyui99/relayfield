@@ -1,15 +1,48 @@
 # Adaptive Desktop
 
-A local-first research core for desktop agents that adapt computation to task progress. The intended hosts are macOS and Linux, with local MLX or dmlx serving on Apple Silicon and OpenAI-compatible services on Linux, including Hygon DCU.
+A local-first desktop assistant for macOS and Linux. Type or speak a task, use a local model, or hand off selected Codex artifacts to a specific ChatGPT conversation and return feedback to the original Codex thread.
 
-This early prototype contains the model-independent state tracker, a conservative explicit selection planner, and read-only AX/AT-SPI observation adapters. The tracker distinguishes observable change, no change, revisited state, and progress or regression when a goal-derived remaining count is available. It returns unknown on the first observation. It stores attempted state/action pairs for bounded sandbox experiments. Native desktop actions require a separately authorized platform adapter.
+![Desktop workspace](docs/images/workspace.png)
 
-## Current status
+## Quick start
 
-- Portable Python core. No third-party runtime dependencies. Three core checks passed on Apple Silicon macOS (Python 3.13) and a Linux aarch64 VM (Python 3.12).
-- Called by a local MiniWoB++ experiment with actual Mac and K500 models.
-- Native macOS cycle feedback tested separately in [SGLive PR #5414](https://github.com/sgl-project/sglang-omni/pull/5414).
-- Read-only native observation verified against a synthetic AppKit window on macOS and an isolated GTK/Xvfb window on Linux. Wayland capture/control, audio streaming, interruption and online inference adapters remain integration work.
+Requirements: Node.js 22 or newer, Google Chrome for the ChatGPT handoff, and an authenticated Codex CLI for Codex integration. Local model providers are optional and configured in the app.
+
+```sh
+cd desktop
+npm ci
+npm start
+```
+
+The app provides a system-tray/menu-bar icon, a main window, and the global shortcut Ctrl/Command + Shift + Space. Close the window to keep the tray available; use Quit to exit.
+
+Build an unpacked app with `npm run package:mac` on macOS or `npm run package:linux` on Linux. Source builds are intended for development. This release does not include a signed installer.
+
+### Text and voice
+
+The workspace accepts text. Use Settings to configure an OpenAI-compatible local chat endpoint. If a model name is omitted, the first model from the service's model list is used. The microphone records a short utterance, sends 16 kHz mono PCM WAV (or the browser's actual configured sample rate) to the local transcription endpoint, and inserts the returned text for editing. It requires OS microphone permission and a compatible running ASR service. Local inference endpoints are restricted to loopback hosts. A remote model can be exposed on a loopback endpoint through an authorized transport, such as SSH forwarding.
+
+### Codex ↔ ChatGPT
+
+1. Read the official Codex App Server thread list. Pick a thread, inspect its last reply and choose only the intended artifacts (linked files inside the thread's working directory or an explicit file selection).
+2. Paste the exact ChatGPT conversation URL and open it. Sign in normally in the dedicated browser profile, if needed.
+3. Enter the requested review prompt. Review the target and attachment names, then confirm upload/send. The app uses the website's normal file control and waits for a new assistant reply.
+4. Inspect the returned text and edit the follow-up prompt. Confirm to start a new turn in the original selected Codex thread. Active threads are rejected.
+
+The ChatGPT page adapter is experimental and may need an update when the website changes. It uses a visible browser, does not bypass sign-in, and does not claim to expose a public ChatGPT conversation API. It tracks the selected thread and conversation, uses temporary file snapshots, and does not automatically run the returned prompt. An uploading or sending error may leave a draft in the browser. Check the conversation before retrying.
+
+The initial release validates the browser handoff using an isolated synthetic page, and validates read access through the actual Codex App Server. A live authenticated ChatGPT handoff and real Codex return turn require your selection and authorization and have not been exercised in the release test.
+
+![Cross-session workflow](docs/images/handoff.png)
+
+## Project layout
+
+```text
+adaptive_desktop/   Python progress core, intent, AX / AT-SPI observation
+desktop/            Electron UI, tray, audio, Codex / browser integration
+tests/              Core checks and isolated native fixtures
+docs/               UI screenshots and verification
+```
 
 ## Research goals
 
@@ -58,3 +91,5 @@ python -m adaptive_desktop --pid 1234 --title "Exact window title"
 ```
 
 The adapter returns named enabled controls and checkbox/radio state. Pass `--goal` for the limited explicit checkbox selection parser. The command reads only the specified window and does not capture images or execute clicks. Title mismatch is rejected. Output can contain window labels, so keep it local unless you intend to share it. The GTK test uses an isolated Xvfb session, not a Wayland desktop.
+
+For unpacked Linux distribution, the operating system must support the Electron Chromium sandbox. Install the helper with the expected ownership and permissions using the distribution's packaging process (or use its supported user-namespace sandbox). Do not disable the sandbox in production.
