@@ -2,14 +2,14 @@
 
 A local-first research core for desktop agents that adapt computation to task progress. The intended hosts are macOS and Linux, with local MLX or dmlx serving on Apple Silicon and OpenAI-compatible services on Linux, including Hygon DCU.
 
-This early prototype contains the model-independent state tracker and a conservative, explicit selection planner. The tracker distinguishes observable change, no change, revisited state, and progress or regression when a goal-derived remaining count is available. It returns unknown on the first observation. It stores attempted state/action pairs for bounded sandbox experiments. Native desktop actions require a separately authorized platform adapter.
+This early prototype contains the model-independent state tracker, a conservative explicit selection planner, and read-only AX/AT-SPI observation adapters. The tracker distinguishes observable change, no change, revisited state, and progress or regression when a goal-derived remaining count is available. It returns unknown on the first observation. It stores attempted state/action pairs for bounded sandbox experiments. Native desktop actions require a separately authorized platform adapter.
 
 ## Current status
 
 - Portable Python core. No third-party runtime dependencies. Three core checks passed on Apple Silicon macOS (Python 3.13) and a Linux aarch64 VM (Python 3.12).
 - Called by a local MiniWoB++ experiment with actual Mac and K500 models.
 - Native macOS cycle feedback tested separately in [SGLive PR #5414](https://github.com/sgl-project/sglang-omni/pull/5414).
-- Linux desktop, audio streaming, interruption and online inference adapters remain integration work.
+- Read-only native observation verified against a synthetic AppKit window on macOS and an isolated GTK/Xvfb window on Linux. Wayland capture/control, audio streaming, interruption and online inference adapters remain integration work.
 
 ## Research goals
 
@@ -29,7 +29,7 @@ semantic action selection / adaptive model routing
 authorized platform execution + feedback
 ```
 
-The right-hand and native components are future integration targets. The Python core currently handles observation, progress and exact selection.
+The Python core currently handles observation, progress and exact selection. Authorized execution and adaptive model routing are integration targets.
 
 ## References
 
@@ -48,3 +48,13 @@ These are independent projects. No third-party source is vendored here.
 ```sh
 python -m pytest -q
 ```
+
+## Observe a native window
+
+Install the platform accessibility bindings in your own environment (PyObjC ApplicationServices on macOS or PyGObject + AT-SPI on Linux). Then run:
+
+```sh
+python -m adaptive_desktop --pid 1234 --title "Exact window title"
+```
+
+The adapter returns named enabled controls and checkbox/radio state. Pass `--goal` for the limited explicit checkbox selection parser. The command reads only the specified window and does not capture images or execute clicks. Title mismatch is rejected. Output can contain window labels, so keep it local unless you intend to share it. The GTK test uses an isolated Xvfb session, not a Wayland desktop.
