@@ -57,7 +57,7 @@ if (!navigator.platform.includes('Mac')) {
 }
 
 function execute(instruction = '') {
-  if (byId('send').disabled) return;
+  if (busy()) return;
   return run(byId('send'), async () => {
     const text = input.value.trim();
     if (!text && !instruction && !visualFile) return input.focus();
@@ -119,6 +119,7 @@ async function submit(text, allowHandoff) {
   byId('attach-visual').disabled = true; byId('clear-visual').disabled = true;
   // Keep the previous result available if generation fails.
   try {
+    const resultKey = currentTask.window?.key;
     const image = visualFile ? await visualFile.arrayBuffer() : null;
     const result = check(await api.runTask(text, image));
     if (result.cancelled) return notify('已停止等待本地模型。');
@@ -126,6 +127,8 @@ async function submit(text, allowHandoff) {
     byId('result-metrics').textContent = formatDuration(result.elapsedMs) + (result.tokens == null ? '' : ' · ' + result.tokens + ' tokens');
     byId('local-result').hidden = false;
     delete currentTask.original;
+    currentTask.resultKey = resultKey;
+    refreshTarget();
     showSource();
     notify('本地模型已回复');
     if (byId('home').classList.contains('active')) byId('local-result').scrollIntoView({block:'nearest'});
@@ -472,9 +475,10 @@ async function stopRecording() {
     if (!text) return notify('没有识别到语音，请重试。', true);
     byId('message').value += (byId('message').value ? '\n' : '') + text;
     notify('语音转录完成，可编辑后发送。');
+    await prepareContext(text);
     if (byId('home').classList.contains('active')) {
       input.focus();
-      suggestEdits();
+      dismissMenu();
     }
   } catch(error) { notify(error.message, true); }
   finally { byId('mic').disabled = false; }

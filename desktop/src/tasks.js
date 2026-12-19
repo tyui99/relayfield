@@ -12,6 +12,7 @@ function persistTabs() {
 }
 
 function renderTabs() {
+  byId('task-title').textContent = currentTask.name;
   const bar = byId('tabs');
   bar.replaceChildren();
   for (const task of tabs) {
@@ -30,7 +31,7 @@ function renderTabs() {
 }
 
 function busy() {
-  return recording || byId('mic').disabled || byId('send').disabled;
+  return byId('snapshot').disabled || recording || byId('mic').disabled || byId('send').disabled;
 }
 
 function switchTask(task) {
@@ -50,6 +51,7 @@ function switchTask(task) {
   byId('local-result').hidden = !task.answer;
   byId('notification').hidden = true;
   showSource();
+  matchFiles();
   input.focus();
 }
 renderTabs();

@@ -20,16 +20,24 @@
    <button class="nav" data-view="settings"><span class="nav-icon" aria-hidden="true">⚙</span>设置</button>
   </nav>
   <div class="sidebar-foot">
-   <div class="side-status"><i></i><span>本地工作空间</span></div><button id="mobile" class="text-btn">设备互传 ↗</button><button id="docs" class="text-btn">GitHub ↗</button>
+   <div class="side-status"><i></i><span>本地优先</span></div><button id="mobile" class="text-btn">设备互传 ↗</button><button id="docs" class="text-btn">GitHub ↗</button>
   </div>
  </aside>
  <main class="workspace">
   <header class="topbar"><span id="section-title">工作台</span>
-    <button id="target" class="text-btn">定位窗口</button><div><button id="hide-app" class="text-btn">隐藏</button><button id="quick-toggle" class="text-btn">小窗</button><span class="key" id="shortcut-label">⌘ ⇧ J</span></div></header>
+    <button id="target" class="text-btn">选择会话</button><div><button id="hide-app" class="text-btn">隐藏</button><button id="quick-toggle" class="text-btn">小窗</button><span class="key" id="shortcut-label">⌘ ⇧ J</span></div></header>
   <canvas id="map" width="560" height="300" hidden></canvas>
-  <dialog id="windows"><h2>选择当前任务的参考窗口</h2>
-   <p>绿色区域是窗口位置。点击绑定并高亮，只有选择「附上窗口」才会截取单帧。</p>
-   <div id="window-list"></div>
+  <dialog id="windows">
+   <div class="pick-head"><h2>选择会话</h2><input id="filter-window" placeholder="搜索应用或窗口"></div>
+   <div class="pick-grid"><div id="window-list"></div>
+    <div class="pick-stage">
+     <div id="pick-info" role="status">点选窗口查看本机预览。只截取你点击的窗口。</div>
+     <canvas id="scene" hidden></canvas>
+     <div class="pick-head"><button id="region" class="secondary">① 聊天区域</button>
+      <button id="anchor" class="secondary">② 会话标题</button>
+      <button id="bind" class="primary" disabled>确认绑定</button></div>
+    </div>
+   </div>
    <label><input type="checkbox" id="auto-offer"> 收起时为此窗口提示当前标签的灰色指令（本次会话）</label><button class="secondary" id="unbind">解除绑定</button>
    <button class="text-btn" id="close-windows">关闭</button>
   </dialog>
@@ -37,7 +45,7 @@
   <section id="home" class="view active">
    <div class="intro">
     <div class="wave" aria-hidden="true"></div>
-    <h1>工作台</h1><span>本地处理　·　按需交给 Codex</span>
+    <h1 id="task-title">随手记</h1><span id="voice-key">本地处理</span>
    </div>
    <div class="tabbar">
     <div id="tabs"></div>
@@ -74,12 +82,17 @@
     <div class="actions"><button class="primary" id="store-note">保存到本机</button><button class="secondary" id="done-note">关闭</button></div>
     <div id="notes"></div>
    </dialog>
+   <div class="source-strip">
+    <button id="folder" title="仅匹配选定目录的文件名">＋ 关联文件夹</button>
+    <button id="forget-folder" hidden aria-label="取消关联">×</button>
+    <div id="matches"></div>
+   </div>
    <div class="composer">
     <label class="sr" for="message">任务描述</label>
-    <div id="visual-selection" class="visual-selection" hidden><img id="visual-preview" alt="所选图片预览"><div><b id="visual-name"></b><small>仅提交至配置的本地模型</small></div><button id="read-screen" class="text-btn" hidden>转成文字</button><button id="clear-visual" class="text-btn" aria-label="移除图片">移除</button></div><textarea id="message" autofocus placeholder="输入文字或粘贴截图，按 / 选指令，@ 引用文件、窗口或记忆，Shift+Enter 换行…" rows="4"></textarea>
+    <div id="visual-selection" class="visual-selection" hidden><img id="visual-preview" alt="所选图片预览"><div><b id="visual-name"></b><small>仅提交至配置的本地模型</small></div><button id="read-screen" class="text-btn" hidden>转成文字</button><button id="clear-visual" class="text-btn" aria-label="移除图片">移除</button></div><textarea id="message" autofocus placeholder="说出任务，或输入 @ 引用资料。Shift + Enter 换行…" rows="4"></textarea>
     <div id="suggestions" aria-label="输入建议" hidden></div>
     <input id="text-file" type="file" accept=".txt,.md,.csv,.json,.py,.js,.ts" hidden>
-    <div class="composer-bar"><div class="composer-tools"><button id="mic" class="icon-btn" title="录音" aria-label="录音"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg><span id="mic-label">语音输入</span></button><button id="attach-visual" class="icon-btn"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg>图片</button><input id="visual-file" type="file" accept="image/png,image/jpeg" hidden><button id="mention" class="icon-btn">@ 引用</button><button id="snapshot" class="icon-btn" hidden>附上窗口</button><span class="composer-shortcut">Enter 发送</span></div><div class="composer-tools"><button id="cancel-local" class="secondary" hidden>停止等待</button><button id="send" class="primary">发送 <span>↑</span></button></div></div>
+    <div class="composer-bar"><div class="composer-tools"><button id="mic" class="icon-btn" title="录音" aria-label="录音"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg><span id="mic-label">语音输入</span></button><button id="attach-visual" class="icon-btn"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg>图片</button><input id="visual-file" type="file" accept="image/png,image/jpeg" hidden><button id="mention" class="icon-btn">@ 引用</button><button id="snapshot" class="icon-btn" hidden>读取会话</button><span class="composer-shortcut">Enter 发送</span></div><div class="composer-tools"><button id="cancel-local" class="secondary" hidden>停止等待</button><button id="send" class="primary">发送 <span>↑</span></button></div></div>
    </div>
    <div class="tools">
     <button data-action="润色下面的内容，保留原意，只输出改写结果。">润色</button>
@@ -104,7 +117,7 @@
     <textarea id="outgoing" rows="10" maxlength="16000"></textarea>
     <div class="actions"><button id="stay-local" class="text-btn">取消</button><button class="primary" id="refine">检查并发送</button></div>
    </dialog>
-   <div id="local-result" class="result" hidden><div class="section-label"><h2><span id="answer-source">本地结果</span> <small id="result-metrics"></small></h2><button id="undo-answer" class="text-btn" hidden>恢复本地版</button><button id="review" class="secondary">交给 Codex ↗</button><button id="save-answer"  class="text-btn">另存为</button><button id="reuse" class="text-btn">插入输入框</button><button id="insert-target" class="text-btn" hidden>填入窗口</button><button id="to-target" class="text-btn" hidden>复制并切换窗口</button><button id="copy-local" class="text-btn">复制</button></div><pre id="local-answer"></pre></div>
+   <div id="local-result" class="result" hidden><div class="section-label"><h2><span id="answer-source">本地结果</span> <small id="result-metrics"></small></h2><button id="undo-answer" class="text-btn" hidden>恢复本地版</button><button id="review" class="secondary">交给 Codex ↗</button><button id="save-answer"  class="text-btn">另存为</button><button id="reuse" class="text-btn">插入输入框</button><button id="insert-target" class="primary" hidden>回填草稿 ↗</button><button id="to-target" class="text-btn" hidden>复制并切换</button><button id="copy-local" class="text-btn">复制</button></div><pre id="local-answer"></pre></div>
    <div class="utilities"><button id="copy-input">复制原文</button><button id="quick-relay">转到交接页 ↗</button><button id="services">服务状态</button></div>
   </section>
   <section id="handoff" class="view">
@@ -151,11 +164,12 @@
     <button id="save-settings" class="primary">保存设置</button>
    </div>
   </section>
-  <footer class="footer"><span>Relayfield <span class="subtle">v0.3 preview</span></span><span id="footer-state">等待任务</span></footer>
+  <footer class="footer"><span>Relayfield <span class="subtle">v0.4 preview</span></span><span id="footer-state">等待任务</span></footer>
  </main>
 </div>
 <script src="renderer.js"></script>
 <script src="suggestions.js"></script>
 <script src="tasks.js"></script>
 <script src="context.js"></script>
+<script src="workflow.js"></script>
 </body></html>

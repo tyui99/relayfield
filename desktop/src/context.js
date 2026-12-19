@@ -7,11 +7,12 @@ function labelWindow(item) {
   return item.app + ' · ' + (item.title || '#' + item.id);
 }
 function refreshTarget() {
-  target.textContent = currentTask.window ? labelWindow(currentTask.window) : '定位窗口';
+  target.textContent = currentTask.window ? labelWindow(currentTask.window) : '选择会话';
   target.title = target.textContent;
-  byId('arm').hidden = byId('insert-target').hidden = !currentTask.window;
+  byId('arm').hidden = !currentTask.window;
+  byId('insert-target').hidden = !currentTask.window || currentTask.window.key !== currentTask.resultKey;
   byId('snapshot').hidden = !currentTask.window;
-  byId('to-target').hidden = !currentTask.window;
+  byId('to-target').hidden = byId('insert-target').hidden;
   hideMap();
 }
 function hideMap() {
@@ -51,38 +52,137 @@ target.onmouseenter = async () => {
     target.textContent = '窗口不可见 · 重选';
     return;
   }
-  currentTask.window = item;
+  Object.assign(bound,item);
   target.textContent = labelWindow(item);
   drawMap(result.data.displays, item);
 };
 target.onmouseleave = () => { if (!picker.open) hideMap(); };
+const scene = byId('scene');
+const info = byId('pick-info');
+let candidate, picture, region, anchor, drawing, mode, generation = 0;
+function paint() {
+  const ctx = scene.getContext('2d');
+  const {width:w,height:h} = scene;
+  ctx.drawImage(picture,0,0,w,h);
+  for (const [box,color] of [[region,'#5cf0c5'],[anchor,'#ffc15c']]) {
+    if (!box) continue;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(2,w/300);
+    ctx.fillStyle = color+'22';
+    const args = [box.x*w,box.y*h,box.w*w,box.h*h];
+    ctx.fillRect(...args);
+    ctx.strokeRect(...args);
+  }
+}
+function chooseMode(name) {
+  mode = name;
+  for (const key of ['region','anchor']) byId(key).classList.toggle('chosen',key===mode);
+  info.textContent = name === 'region' ? '拖选聊天内容，包含底部输入框。其他区域不会交给模型。' :
+    '框住唯一、静止的聊天名称，避开时间和在线状态。标题变化将阻止回填。';
+}
+function point(e) {
+  const r = scene.getBoundingClientRect();
+  const clamp = n => Math.max(0,Math.min(1,n));
+  return {x:clamp((e.clientX-r.left)/r.width),y:clamp((e.clientY-r.top)/r.height)};
+}
+scene.onpointerdown = e => {
+  scene.setPointerCapture(e.pointerId);
+  drawing = point(e);
+  byId('bind').disabled = true;
+};
+scene.onpointermove = e => {
+  if (!drawing) return;
+  const {x,y} = point(e);
+  const box = {x:Math.min(x,drawing.x),y:Math.min(y,drawing.y),w:Math.abs(x-drawing.x),h:Math.abs(y-drawing.y)};
+  if (mode === 'region') region = box; else anchor = box;
+  paint();
+};
+scene.onpointerup = e => {
+  if (!drawing) return;
+  scene.onpointermove(e);
+  drawing = null;
+  if (![region,anchor].every(b => b && b.w>=.02 && b.h>=.02)) {
+    chooseMode(region && region.w>=.02 && region.h>=.02 ? 'anchor':'region');
+    return;
+  }
+  info.textContent = '绿色为工作范围，金色为会话校验。确认后才会读取所选区域。';
+  byId('bind').disabled = false;
+};
+scene.onpointercancel = () => { drawing = null; };
+byId('region').onclick = () => chooseMode('region');
+byId('anchor').onclick = () => chooseMode('anchor');
+function resetPicker() {
+  generation++;
+  picture?.close();
+  candidate = picture = region = anchor = drawing = null;
+  scene.hidden = byId('bind').disabled = true;
+  scene.width = 1;
+  api.releaseWindow();
+}
+async function previewWindow(item,row) {
+  resetPicker();
+  const version = generation;
+  info.textContent = '正在读取此窗口…';
+  for (const node of row.parentNode.children) node.classList.toggle('chosen',node===row);
+  try {
+    const {bytes,key} = check(await api.previewWindow(item.id,item.pid));
+    const img = await createImageBitmap(new Blob([bytes],{type:'image/jpeg'}));
+    if (version !== generation) return img.close();
+    candidate = {...item,key};
+    picture = img;
+    scene.width = img.width; scene.height = img.height;
+    scene.hidden = false;
+    chooseMode('region');
+    paint();
+  } catch (error) { if (version===generation) info.textContent = error.message; }
+}
+byId('filter-window').oninput = e => {
+  for (const row of byId('window-list').children)
+    row.hidden = !row.textContent.toLowerCase().includes(e.target.value.toLowerCase());
+};
 target.onclick = () => run(target, async () => {
-  const {windows, displays} = check(await api.windows());
+  if (busy()) return notify('请先结束当前任务');
+  if (document.body.classList.contains('compact')) await api.toggleQuick();
+  const {windows} = check(await api.windows());
   hideMap();
-  if (!windows.length) return notify('没有可定位的窗口', true);
+  if (!windows.length) return notify('没有可定位的窗口',true);
   const list = byId('window-list');
   list.replaceChildren();
-  picker.insertBefore(map, list);
-  for (const item of windows) {
+  byId('filter-window').value = '';
+  info.textContent = '点选窗口查看本机预览。只截取你点击的窗口。';
+  windows.forEach((item,i) => {
     const row = document.createElement('button');
-    row.textContent = labelWindow(item);
-    row.onmouseenter = row.onfocus = () => drawMap(displays, item);
-    row.onclick = () => {
-      currentTask.window = item;
-      picker.close();
-      api.showHint(item.id, item.pid, '已绑定 · ' + item.app);
-      notify('已绑定 ' + item.app + '，点击「附上窗口」可预览并发送截图。');
-    };
+    row.textContent = (i===0 ? '当前 · ' : '') + labelWindow(item);
+    row.onclick = () => previewWindow(item,row);
     list.append(row);
-  }
+  });
   byId('auto-offer').checked = Boolean(currentTask.autoOffer);
   picker.showModal();
-  drawMap(displays, windows[0]);
 });
-byId('unbind').onclick = () => { delete currentTask.window; picker.close(); };
+byId('bind').onclick = async () => {
+  const item = candidate;
+  const res = await api.bindWindow(item.key,region,anchor);
+  if (candidate !== item) return;
+  if (!res.ok) { info.textContent=res.error; return; }
+  if (currentTask.window || currentTask.detached) {
+    const task = {name:item.app, hint:''};
+    tabs.push(task);
+    switchTask(task);
+    byId('auto-offer').checked = false;
+  }
+  currentTask.resultKey = null;
+  currentTask.window = item;
+  picker.close();
+  notify('已绑定 '+item.app+'。点「读取会话」获取当前区域，或用语音输入。');
+};
+byId('unbind').onclick = () => {
+  if (currentTask.window) currentTask.detached = true;
+  delete currentTask.window;
+  picker.close();
+};
 byId('close-windows').onclick = () => picker.close();
 picker.onclose = () => {
-  document.querySelector('.topbar').after(map);
+  resetPicker();
   currentTask.autoOffer = Boolean(currentTask.window && byId('auto-offer').checked);
   refreshTarget();
 };
@@ -90,8 +190,8 @@ byId('snapshot').onclick = event => run(event.currentTarget, async () => {
   const task = currentTask;
   const bound = task.window;
   if (!bound || byId('send').disabled) return;
-  const {bytes,text} = check(await api.snapshot(bound.id, bound.pid));
-  if (task !== currentTask || bound.id !== task.window?.id || bound.pid !== task.window.pid) return;
+  const {bytes,text} = check(await api.snapshot(bound.id, bound.pid,bound.key));
+  if (task !== currentTask || bound.key !== task.window?.key) return;
   selectImage(new File([bytes], bound.app + '.jpg', {type:'image/jpeg'}));
   visualFile.ocr = text;
   byId('read-screen').hidden = !text;
@@ -144,21 +244,23 @@ target.addEventListener('mouseleave', () => api.hideHint());
 
 byId('to-target').onclick = event => run(event.currentTarget, async () => {
   const bound = currentTask.window;
-  if (!bound) return;
+  if (!bound || currentTask.resultKey !== bound.key) return;
   await navigator.clipboard.writeText(byId('local-answer').textContent);
-  check(await api.focusTarget(bound.id, bound.pid));
+  check(await api.focusTarget(bound.id, bound.pid,bound.key));
   notify('已复制，请在目标窗口粘贴。');
 });
 
 function offer(button, immediate) {
   const bound = currentTask.window;
   if (!bound) return;
+  if (busy()) return;
+  if (immediate && bound.key !== currentTask.resultKey) return notify('结果与绑定会话不一致，请重新生成',true);
   const memory = notes.find(note => note.origin === bound.app);
   const text = immediate ? byId('local-answer').textContent : currentTask.hint || memory?.text;
   if (!text) return notify('在「管理」里设置灰色提示，或添加来源为 ' + bound.app + ' 的记忆。');
   if (!immediate && !confirm('在 ' + labelWindow(bound) + ' 的空白输入框提示以下内容？按 Tab 将填入全文。\n\n' + text)) return;
   return run(button, async () => {
-    const inserted = check(await api.insertTarget(bound.id, bound.pid, text, immediate));
+    const inserted = check(await api.insertTarget(bound.id, bound.pid, text, immediate,bound.key));
     notify(inserted ? '已填入目标输入框' : '建议已取消');
   });
 }
@@ -169,6 +271,6 @@ api.onActivity(event => {
   if (event.type !== 'hide' || event.value !== 'manual' || busy()) return;
   const bound = currentTask.window;
   if (currentTask.autoOffer && bound && currentTask.hint) {
-    api.insertTarget(bound.id, bound.pid, currentTask.hint, false);
+    api.insertTarget(bound.id, bound.pid, currentTask.hint, false,bound.key).then(r => { if (!r.ok) notify(r.error,true); });
   }
 });

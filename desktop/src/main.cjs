@@ -253,26 +253,80 @@ app.whenReady().then(async () => {
     };
   }
   handle('windows:list', windowList);
-  handle('windows:snapshot', async (id, pid) => {
+  const binaryPath = app.isPackaged ? path.join(process.resourcesPath, 'RelayAssist') : path.join(ROOT, 'dist/RelayAssist');
+  const executeFile = require('node:util').promisify(require('node:child_process').execFile);
+  const library = require('./library.cjs')();
+  handle('library:select',async clear => {
+    if (clear) return library.select(null);
+    const result = await dialog.showOpenDialog(window,{properties:['openDirectory'],title:'仅匹配此目录的文件名，不递归'});
+    if (result.canceled) return false;
+    return library.select(result.filePaths[0]);
+  });
+  handle('library:read',name => library.read(name));
+  const bindings = new Map();
+  function crop(image, box) {
+    const {width,height} = image.getSize();
+    const {x,y,w,h} = box;
+    if (![x,y,w,h].every(Number.isFinite) || x<0 || y<0 || w<.02 || h<.02 ||
+        x+w>1.00001 || y+h>1.00001) throw new Error('请重新框选');
+    return image.crop({x:Math.floor(x*width),y:Math.floor(y*height),
+      width:Math.floor(w*width),height:Math.floor(h*height)});
+  }
+  function fingerprint(image, box) {
+    return crypto.createHash('sha256').update(crop(image,box).toPNG()).digest('hex');
+  }
+  async function capture(id,pid) {
     const matches = async () => (await windowList()).windows.some(w => w.id === id && w.pid === pid);
-    if (!Number.isInteger(id) || id < 1 || !await matches()) throw new Error('窗口已变化，请重新选择');
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'relayfield-'));
-    const file = path.join(dir, 'window.png');
+    if (!Number.isInteger(id) || id < 1 || !await matches()) throw new Error('窗口不可见，请重新选择');
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(),'relayfield-'));
     try {
-      const execute = require('node:util').promisify(require('node:child_process').execFile);
-      await execute('/usr/sbin/screencapture', ['-x', '-o', '-l' + id, file], {timeout:5000});
-      if (!await matches()) throw new Error();
+      const file = path.join(dir,'preview.png');
+      await executeFile('/usr/sbin/screencapture',['-x','-o','-l'+id,'-t','png',file],{timeout:5000});
       const image = nativeImage.createFromPath(file);
-      if (image.isEmpty()) throw new Error();
-      const {width, height} = image.getSize();
-      const scale = Math.min(1, 1600 / Math.max(width,height));
-      const binary = app.isPackaged ? path.join(process.resourcesPath, 'RelayAssist') : path.join(ROOT, 'dist/RelayAssist');
-      const result = await execute(binary, ['--read-text',file], {timeout:8000}).catch(() => null);
+      if (image.isEmpty() || !await matches()) throw new Error();
+      return image;
+    } catch { throw new Error('窗口不可见或无屏幕录制权限，请重新选择'); }
+    finally { await fs.rm(dir,{recursive:true,force:true}); }
+  }
+  let previewImage, previewVersion = 0;
+  handle('windows:preview',async (id,pid) => {
+    const version = ++previewVersion;
+    const image = await capture(id,pid);
+    if (version !== previewVersion) throw new Error("预览已更新");
+    const key = crypto.randomUUID();
+    previewImage = {key,image,id,pid};
+    return {key,bytes:image.toJPEG(86)};
+  });
+  handle('windows:release', () => { previewVersion++; previewImage = null; });
+  handle('windows:bind', async (key,region,anchor) => {
+    if (!previewImage || previewImage.key !== key) throw new Error('请重新预览');
+    const {image,id,pid} = previewImage;
+    const signature = fingerprint(image,anchor);
+    crop(image,region);
+    bindings.set(key,{id,pid,region,anchor,signature});
+    if (bindings.size > 32) bindings.delete(bindings.keys().next().value);
+    return key;
+  });
+  async function verified(id,pid,key) {
+    const bound = bindings.get(key);
+    if (!bound || bound.pid !== pid || bound.id !== id) throw new Error('请重新绑定聊天');
+    const image = await capture(id,pid);
+    if (fingerprint(image,bound.anchor) !== bound.signature)
+      throw new Error('会话标题区域已变化，已停止。请重新预览并绑定。');
+    return {image:crop(image,bound.region),region:bound.region};
+  }
+  handle('windows:snapshot', async (id,pid,key) => {
+    const {image} = await verified(id,pid,key);
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(),'relayfield-'));
+    try {
+      const file = path.join(dir,'region.png');
+      await fs.writeFile(file,image.toPNG(),{mode:0o600});
+      const result = await executeFile(binaryPath,['--read-text',file],{timeout:8000}).catch(()=>null);
+      const {width,height} = image.getSize();
+      const scale = Math.min(1,1600/Math.max(width,height));
       return {bytes:image.resize({width:Math.round(width*scale),height:Math.round(height*scale)}).toJPEG(92),
         text:result?.stdout.trim().slice(0,12000) || ''};
-    } catch {
-      throw new Error('未能截取这个窗口。请检查屏幕录制权限或手动粘贴截图。');
-    } finally { await fs.rm(dir, {recursive:true,force:true}); }
+    } finally { await fs.rm(dir,{recursive:true,force:true}); }
   });
   handle('files:save-text', async text => {
     if (typeof text !== 'string' || !text.trim()) throw new Error('没有可保存的内容');
@@ -299,26 +353,41 @@ app.whenReady().then(async () => {
       match.pid + ").activateWithOptions(2)";
     hideWorkspace();
     await execute('/usr/bin/osascript', ['-l','JavaScript','-e',code], {timeout:3000});
-    const front = (await windowList()).windows[0];
+    await new Promise(resolve => {
+      const child = require('node:child_process').spawn(binaryPath, [], {stdio:['pipe','ignore','ignore']});
+      child.once('error',resolve);
+      child.once('exit',resolve);
+      child.stdin.on('error',resolve);
+      child.stdin.end(JSON.stringify({pid,id,text:'focus',activate:true}));
+    });
+    let front;
+    for (let i=0; i<5; i++) {
+      front = (await windowList()).windows[0];
+      if (front?.id === id && front.pid === pid) break;
+      await new Promise(resolve => setTimeout(resolve,100));
+    }
     if (front?.id !== id || front.pid !== pid) {
       window.show();
       throw new Error('请手动切换至选定窗口后粘贴');
     }
     return true;
   }
-  handle('target:focus', focusTarget);
+  handle('target:focus', async (id,pid,key) => { await verified(id,pid,key); return focusTarget(id,pid); });
   let assist;
   const stopAssist = () => { assist?.kill(); assist = null; };
   window.on('show', stopAssist);
   app.on('before-quit', stopAssist);
-  handle('target:insert', async (id, pid, text, immediate) => {
+  handle('target:insert', async (id, pid, text, immediate, key) => {
     if (process.platform !== 'darwin' || typeof text !== 'string' || !text.trim() || text.length > 50000)
       throw new Error('请在 Mac 上选择有效内容');
     stopAssist();
     const binary = app.isPackaged ? path.join(process.resourcesPath, 'RelayAssist') : path.join(ROOT, 'dist/RelayAssist');
     await fs.access(binary);
-    if (immediate) await focusTarget(id, pid);
-    else hideWorkspace();
+    await verified(id,pid,key);
+    await focusTarget(id,pid);
+    let region;
+    try { region = (await verified(id,pid,key)).region; }
+    catch (error) { window.show(); throw error; }
     const code = await new Promise(resolve => {
       const child = require('node:child_process').spawn(binary, [], {stdio:['pipe','ignore','ignore']});
       assist = child;
@@ -328,10 +397,11 @@ app.whenReady().then(async () => {
         if (assist === child) assist = null;
         resolve(status);
       });
-      child.stdin.end(JSON.stringify({id, pid, text, insert:immediate}));
+      child.stdin.end(JSON.stringify({id, pid, text, region, insert:immediate}));
     });
     if (code === 2 || code === 3 || code === 4) {
       const message = code === 2 ? '请检查辅助功能权限' : '未找到可安全填写的输入框';
+      window.show();
       tray.setToolTip('Relayfield · ' + message);
       throw new Error(message);
     }
@@ -367,6 +437,15 @@ app.whenReady().then(async () => {
   });
   handle('clipboard:paste', () => clipboard.readText());
   globalShortcut.register('CommandOrControl+Shift+J', () => normalBounds && window.isVisible() && !preview ? hideWorkspace() : openQuick());
+  const voiceKey = 'CommandOrControl+Shift+Y';
+  const voiceRegistered = globalShortcut.register(voiceKey, async () => {
+    if (!window.isFocused()) {
+      const front = process.platform === 'darwin' ? (await windowList().catch(()=>null))?.windows[0] : null;
+      openQuick();
+      emit('voice-context',front ? {pid:front.pid,id:front.id} : null);
+    } else emit('voice-toggle','');
+  });
+  handle('voice:shortcut',()=>voiceRegistered);
   handle('quick:ready', () => { if (preview) window.showInactive(); });
   handle('quick:toggle', () => {
     if (normalBounds) showWindow();

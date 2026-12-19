@@ -36,7 +36,13 @@ guard AXIsProcessTrusted(), let config = try? JSONSerialization.jsonObject(with:
       let pid = config["pid"] as? Int32, let id = config["id"] as? UInt32,
       let text = config["text"] as? String, !text.isEmpty else { exit(2) }
 let app = AXUIElementCreateApplication(pid)
-AXUIElementSetMessagingTimeout(app, 0.08)
+AXUIElementSetMessagingTimeout(app, 0.15)
+if config["activate"] as? Bool == true {
+    guard let win = element(app,"AXFocusedWindow") else { exit(3) }
+    AXUIElementSetAttributeValue(app, "AXFrontmost" as CFString, kCFBooleanTrue)
+    AXUIElementPerformAction(win, "AXRaise" as CFString)
+    exit(0)
+}
 func target() -> AXUIElement? {
     guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
           let window = element(app, "AXFocusedWindow"), let frame = rect(window),
@@ -47,6 +53,10 @@ func target() -> AXUIElement? {
           let cg = CGRect(dictionaryRepresentation: bounds as CFDictionary),
           abs(cg.minX-frame.minX)<3, abs(cg.minY-frame.minY)<3,
           let field = element(app, "AXFocusedUIElement"),
+          let box = config["region"] as? [String:Double], let fieldFrame = rect(field),
+          let x = box["x"], let y = box["y"], let w = box["w"], let h = box["h"],
+          CGRect(x:cg.minX+x*cg.width,y:cg.minY+y*cg.height,width:w*cg.width,height:h*cg.height)
+            .contains(CGPoint(x:fieldFrame.midX,y:fieldFrame.midY)),
           let role = attribute(field,"AXRole") as? String, ["AXTextArea","AXTextField"].contains(role),
           attribute(field,"AXSubrole") as? String != "AXSecureTextField",
           let owner = element(field,"AXWindow"), CFEqual(owner,window) else { return nil }
@@ -65,12 +75,12 @@ for _ in 0..<(immediate ? 12 : 100) {
 }
 guard let initial = field else { exit(3) }
 func insert() -> Bool {
-    guard let current = target(), CFEqual(initial,current) else { return false }
+    guard let current = target(), CFEqual(initial,current), (attribute(current,"AXValue") as? String)?.isEmpty == true else { return false }
     return AXUIElementSetAttributeValue(current,"AXSelectedText" as CFString,text as CFString) == .success
 }
 if immediate { exit(insert() ? 0 : 4) }
 guard let pos = rect(initial), let screen = NSScreen.screens.first,
-      (attribute(initial,"AXNumberOfCharacters") as? Int) == 0 else { exit(3) }
+      (attribute(initial,"AXValue") as? String)?.isEmpty == true else { exit(3) }
 let panel = NSPanel(contentRect: NSRect(x:pos.minX+5,y:screen.frame.height-pos.minY-30,width:min(330,max(120,pos.width-10)),height:26), styleMask:[.borderless,.nonactivatingPanel], backing:.buffered, defer:false)
 panel.ignoresMouseEvents = true
 panel.level = .floating
@@ -81,7 +91,7 @@ label.frame = panel.contentView!.bounds.insetBy(dx:5,dy:3)
 label.lineBreakMode = .byTruncatingTail
 panel.contentView?.addSubview(label)
 class Gate { static var accept: () -> Bool = { false } }
-Gate.accept = { (attribute(initial,"AXNumberOfCharacters") as? Int) == 0 && insert() }
+Gate.accept = { (attribute(initial,"AXValue") as? String)?.isEmpty == true && insert() }
 func callback(_ proxy: CGEventTapProxy, _ type: CGEventType, _ event: CGEvent, _ info: UnsafeMutableRawPointer?) -> Unmanaged<CGEvent>? {
     if type != .keyDown { exit(5) }
     var accepted = false
@@ -101,7 +111,7 @@ CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil,tap,0),
 panel.orderFrontRegardless()
 Timer.scheduledTimer(withTimeInterval:0.2,repeats:true) { _ in
     guard let current = target(), CFEqual(current,initial), rect(current) == pos,
-          (attribute(current,"AXNumberOfCharacters") as? Int) == 0 else { exit(5) }
+          (attribute(current,"AXValue") as? String)?.isEmpty == true else { exit(5) }
 }
 DispatchQueue.main.asyncAfter(deadline:.now()+5) { exit(5) }
 RunLoop.main.run()

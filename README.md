@@ -48,7 +48,9 @@ npm ci
 npm start
 ```
 
-On macOS, choose a reference window from the title bar. Hover over its name to locate it on the display map. Only the current session keeps the binding. Attach a single snapshot explicitly, then click its thumbnail to inspect it or convert it to editable text via on-device OCR. Conversion removes the image attachment.
+On macOS, select a visible window to preview a temporary local capture. Mark the chat and input in green and a unique static heading in gold. The heading is a pixel check, not a conversation ID. Identical headings can collide and animation can cause rejection. Verify the target before filling an empty text field. Relayfield does not press Send.
+
+Press Cmd+Shift+Y to start or stop dictation. Saying 当前窗口 or 当前聊天 requests local OCR of the bound region. Folder suggestions match names in the selected directory only, shared across tabs for this session. Select a suggestion to read its text.
 
 Use @ to insert a file, Enter to submit and Shift+Enter for a new line. Save a local result as a new Markdown or text file, or edit the text for Codex review. Confirming sends the preview text to the configured Codex service. No original files or images are automatically attached. Check the text for sensitive details first.
 

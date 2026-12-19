@@ -224,3 +224,42 @@ dialog .actions { justify-content:flex-end; }
 #visual-preview { cursor:zoom-in }
 #zoom { max-width:92vw; width:fit-content }
 #zoom img { display:block; max-width:80vw; max-height:70vh; margin-bottom:12px }
+#windows { width:min(1080px,96vw); padding:20px; max-height:94vh; background:#141a20 }
+.pick-head { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap }
+#filter-window { width:210px; margin:0 }
+.pick-grid { display:grid; grid-template-columns:minmax(175px,24%) 1fr; gap:16px; margin:18px 0 }
+#window-list { max-height:55vh; margin:0 }
+#window-list button { padding:12px 10px; color:#abbac5 }
+#window-list button.chosen, .pick-head button.chosen { background:#22423e; color:#a2ffdf }
+.pick-stage { min-width:0; display:grid; grid-template-rows:auto 1fr auto; gap:12px; background:#0b1016; border-radius:14px; padding:16px; min-height:300px }
+#pick-info { font-size:13px; color:#bcd1d9; line-height:1.6 }
+#scene { max-width:100%; max-height:47vh; align-self:center; justify-self:center; cursor:crosshair; touch-action:none }
+@media(max-width:720px){.pick-grid{grid-template-columns:1fr} #window-list{max-height:16vh} #windows{padding:12px} }
+.source-strip,#matches { display:flex; align-items:center; gap:6px; flex-wrap:wrap }
+.source-strip { margin:8px 0 12px }
+.source-strip button { color:#96adba; background:#192129; border-radius:9px; padding:7px 10px; font-size:12px; max-width:210px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+#matches button { color:#92dec3; background:#18302a }
+.source-strip button:hover { background:#29403e; color:white }
+
+/* Keep the task and its source visible without competing with the draft. */
+.workspace:has(#home.active) { background:radial-gradient(ellipse 75% 55% at 46% 0%,#182b2d 0%,transparent 90%),#101317 }
+#home { padding-top:clamp(20px,5vh,58px); max-width:930px }
+#home .intro h1 { max-width:55%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:26px }
+#voice-key { margin-left:auto; letter-spacing:.3px }
+#target { border:1px solid #304742; background:#162622; border-radius:20px; padding:6px 14px }
+#home .composer { border:1px solid #34414b; background:#1a2028; box-shadow:0 16px 48px #0002; border-radius:18px }
+#home .composer:focus-within { border-color:#609e90 }
+#home .composer:has(.recording) { border-color:#ec9673 }
+#home .composer textarea { line-height:1.6 }
+#home #local-result { border-radius:16px; padding:5px 20px 18px; background:#171e25 }
+#local-result .section-label { justify-content:flex-start }
+#local-result .primary { order:2 }
+#home .utilities { opacity:.8 }
+#home .tabbar { padding-bottom:8px; border-bottom:1px solid #ffffff12 }
+.compact #home { padding:10px }
+.compact #voice-key { display:none }
+.compact .tabbar button { font-size:12px }
+.compact #section-title { display:none }
+.compact .source-strip { margin:4px 0 }
+.compact .topbar { justify-content:flex-end; gap:8px }
+.compact #target { max-width:50% }
