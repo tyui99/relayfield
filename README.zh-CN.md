@@ -6,7 +6,7 @@
 
 **面向 macOS 和 Linux 的本地优先桌面协作助手。**
 
-用文字或语音发出任务，连接本地模型，并在 Codex 与 ChatGPT 之间完成文件和任务交接。
+说话、打字或粘贴截图，用本地模型润色、翻译、提取待办。常用指令可以保存在本机，换一份材料就能再次使用。
 
 [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3b7467?style=flat-square)](LICENSE)
 [![macOS](https://img.shields.io/badge/macOS-Apple_Silicon-34495f?style=flat-square&logo=apple&logoColor=white)](#快速开始)
@@ -40,6 +40,8 @@ cd desktop
 npm ci
 npm start
 ```
+
+把常用要求写进输入框，点「存为快捷指令」，检查内容后命名保存。下次输入新材料，点指令名就会直接运行。模板保存在本机。
 
 在设置中配置本地语音识别、语言模型的 API 地址。当前支持兼容 OpenAI API 的本地回环服务。
 

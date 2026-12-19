@@ -6,7 +6,7 @@
 
 **A local-first desktop assistant for macOS and Linux.**
 
-Speak or type a task, connect a local model, and bring Codex and ChatGPT into the same workflow.
+Speak, type or paste a screenshot. Rewrite, translate or extract tasks with a local model. Save your own instructions for next time.
 
 [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3b7467?style=flat-square)](LICENSE)
 [![macOS](https://img.shields.io/badge/macOS-Apple_Silicon-34495f?style=flat-square&logo=apple&logoColor=white)](#quick-start)
@@ -51,6 +51,8 @@ The app provides a system-tray/menu-bar icon, a main window, and the global shor
 Build an unpacked app with `npm run package:mac` on macOS or `npm run package:linux` on Linux. Source builds are intended for development. This release does not include a signed installer.
 
 ### Text and voice
+
+Paste or drop a single image into the composer. To save a shortcut, type the reusable instruction and select **＋ 存为快捷指令**. Review the template before saving. Clicking its name immediately runs it with the current text and image.
 
 The workspace accepts text. Use Settings to configure an OpenAI-compatible local chat endpoint. If a model name is omitted, the first model from the service's model list is used. The microphone records a short utterance, sends 16 kHz mono PCM WAV (or the browser's actual configured sample rate) to the local transcription endpoint, and inserts the returned text for editing. It requires OS microphone permission and a compatible running ASR service. Local inference endpoints are restricted to loopback hosts. A remote model can be exposed on a loopback endpoint through an authorized transport, such as SSH forwarding.
 

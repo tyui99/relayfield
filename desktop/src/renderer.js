@@ -42,13 +42,30 @@ function setPhase(index) {
 }
 for (const button of document.querySelectorAll('.nav')) button.addEventListener('click', () => navigate(button.dataset.view));
 byId('quick-relay').onclick = () => { navigate('handoff'); if (byId('message').value.trim()) byId('review-prompt').value = byId('message').value; };
-byId('quick-activity').onclick = () => navigate('activity');
-byId('quick-local').onclick = () => byId('message').focus();
+byId('services').onclick = () => navigate('settings');
+
 byId('docs').onclick = () => api.docs();
-byId('send').onclick = () => run(byId('send'), async () => {
-  const text = byId('message').value.trim();
-  if (!text) return notify('请输入任务描述。', true);
-  if (!visualFile && /codex/i.test(text) && /chatgpt|chat|交接|回传|搬运/i.test(text)) {
+const input = byId('message');
+const composer = document.querySelector('.composer');
+const wave = document.querySelector('.wave');
+for (let i = 0; i < 45; i++) wave.append(document.createElement('i'));
+if (!navigator.platform.includes('Mac')) {
+  byId('shortcut-label').textContent = 'Ctrl ⇧ Space';
+  document.querySelector('.composer-shortcut').textContent = 'Ctrl Enter';
+}
+
+function execute(instruction = '') {
+  if (byId('send').disabled) return;
+  return run(byId('send'), async () => {
+    const text = input.value.trim();
+    if (!text && !instruction && !visualFile) return input.focus();
+    const prompt = [instruction, text].filter(Boolean).join('\n\n') || '描述这张图片。';
+    await submit(prompt, !instruction);
+  });
+}
+byId('send').onclick = () => execute();
+async function submit(text, allowHandoff) {
+  if (allowHandoff && !visualFile && /codex/i.test(text) && /chatgpt|chat|交接|回传|搬运/i.test(text)) {
     byId('review-prompt').value = text; navigate('handoff');
     return notify('选择 Codex 来源、需要交付的文件和 ChatGPT 目标会话。');
   }
@@ -64,14 +81,29 @@ byId('send').onclick = () => run(byId('send'), async () => {
     byId('result-metrics').textContent = formatDuration(result.elapsedMs) + (result.tokens == null ? '' : ' · ' + result.tokens + ' tokens');
     byId('local-result').hidden = false;
     notify('本地模型已回复');
+    if (byId('home').classList.contains('active')) byId('local-result').scrollIntoView({block:'nearest'});
   } finally {
     byId('cancel-local').hidden = true;
     byId('attach-visual').disabled = false; byId('clear-visual').disabled = false;
   }
-});
+}
 byId('attach-visual').onclick = () => byId('visual-file').click();
-byId('visual-file').onchange = () => {
-  const file = byId('visual-file').files[0];
+byId('visual-file').onchange = () => selectImage(byId('visual-file').files[0]);
+input.addEventListener('paste', event => {
+  if (event.clipboardData.files.length) {
+    event.preventDefault();
+    selectImage(event.clipboardData.files[0]);
+  }
+});
+composer.addEventListener('dragover', event => event.preventDefault());
+composer.addEventListener('drop', event => {
+  if (!event.dataTransfer.files.length) return;
+  event.preventDefault();
+  if (event.dataTransfer.files.length !== 1) return notify('一次请拖入一张图片。', true);
+  selectImage(event.dataTransfer.files[0]);
+});
+function selectImage(file) {
+  if (byId('send').disabled) return;
   if (!file) return;
   if (!['image/png','image/jpeg'].includes(file.type) || file.size > 8 * 1024 * 1024) return notify('请选择小于 8 MB 的 PNG 或 JPG。', true);
   visualFile = file;
@@ -90,11 +122,76 @@ byId('clear-visual').onclick = () => {
 byId('cancel-local').onclick = () => api.cancelTask();
 byId('message').addEventListener('keydown', event => {
   if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    if (event.isComposing) return;
     event.preventDefault();
     if (!byId('send').disabled) byId('send').click();
   }
 });
-byId('copy-local').onclick = () => navigator.clipboard.writeText(byId('local-answer').textContent);
+function copy(button, value) {
+  return run(button, async () => {
+    if (!value) return input.focus();
+    await navigator.clipboard.writeText(value);
+    notify('已复制');
+  });
+}
+byId('copy-local').onclick = event => copy(event.currentTarget, byId('local-answer').textContent);
+byId('copy-input').onclick = event => copy(event.currentTarget, input.value);
+byId('reuse').onclick = () => {
+  input.setRangeText(byId('local-answer').textContent, input.selectionStart, input.selectionEnd, 'end');
+  input.focus();
+};
+const editor = byId('editor');
+byId('save-action').onclick = () => {
+  byId('instruction').value = input.value;
+  editor.showModal();
+};
+byId('dismiss').onclick = () => editor.close();
+for (const button of document.querySelectorAll('[data-action]')) {
+  button.onclick = () => {
+    if (!input.value.trim() && !visualFile) return notify('先输入内容或选择图片，再使用快捷操作。');
+    execute(button.dataset.action);
+  };
+}
+function displayActions(actions) {
+  const list = byId('saved-actions');
+  list.replaceChildren();
+  for (const action of actions) {
+    const group = document.createElement('div');
+    const use = document.createElement('button');
+    use.textContent = action.name;
+    use.title = action.prompt;
+    use.onclick = () => execute(action.prompt);
+    const remove = document.createElement('button');
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', '删除' + action.name);
+    remove.onclick = () => {
+      if (confirm('删除快捷指令「' + action.name + '」？')) saveActions(actions.filter(item => item !== action));
+    };
+    group.append(use, remove);
+    list.append(group);
+  }
+}
+function saveActions(actions) {
+  localStorage.setItem('shortcuts', JSON.stringify(actions));
+  displayActions(actions);
+}
+function readActions() {
+  return JSON.parse(localStorage.getItem('shortcuts') || '[]');
+}
+displayActions(readActions());
+byId('action-form').onsubmit = event => {
+  event.preventDefault();
+  const name = byId('action-name').value.trim();
+  const prompt = byId('instruction').value.trim();
+  if (!name || !prompt) return;
+  const actions = readActions();
+  if (actions.some(action => action.name === name)) return alert('这个名称已经使用，请换一个。');
+  saveActions([...actions, {name, prompt}]);
+  if (input.value.trim() === prompt) input.value = '';
+  event.target.reset();
+  editor.close();
+  input.focus();
+};
 async function loadThreads() {
   const list = check(await api.threads(byId('thread-search').value));
   const select = byId('thread-select');
