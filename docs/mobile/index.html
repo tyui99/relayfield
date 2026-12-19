@@ -28,7 +28,9 @@
 <section id="sendbox" hidden>
 <video id="screen" hidden muted autoplay playsinline controls></video>
 <button id="display" hidden class="soft">共享画面 · 自选窗口</button>
-<textarea id="message" rows="4" maxlength="3000" placeholder="输入或粘贴文字、链接、任务…"></textarea>
+<label for="message">用手机键盘的麦克风口述，核对后发送</label>
+<small>听写由输入法处理，可能联网。这里仅传文字。</small>
+<textarea autocomplete="off" id="message" rows="4" maxlength="3000" placeholder="输入或粘贴文字、链接、任务…"></textarea>
 <div class="row"><select id="kind"><option value="text">文字</option><option value="task">任务</option></select><button id="send">发送</button></div>
 <input id="file" type="file" hidden>
 <button class="soft" id="pick">选择并发送文件 · 最高 16 MiB</button>
