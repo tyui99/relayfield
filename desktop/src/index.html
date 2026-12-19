@@ -31,13 +31,13 @@
    <div class="system-strip"><div><span class="small-label">本地模型</span><b id="llm-status">待检测</b><small id="llm-detail">OpenAI-compatible</small></div><div><span class="small-label">语音服务</span><b id="asr-status">待检测</b><small id="asr-detail">Local ASR</small></div><div><span class="small-label">Codex</span><b id="codex-status">待连接</b><small>App Server</small></div><button id="check-services" class="secondary">检测 ↻</button></div>
    <div class="composer">
     <label class="sr" for="message">任务描述</label>
-    <textarea id="message" placeholder="例如：整理本地模型实验的下一步建议…" rows="4"></textarea>
-    <div class="composer-bar"><div class="composer-tools"><button id="mic" class="icon-btn" title="录音" aria-label="录音"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg><span id="mic-label">语音输入</span></button><span class="composer-shortcut">⌘ Enter</span></div><div class="composer-tools"><button id="cancel-local" class="secondary" hidden>停止等待</button><button id="send" class="primary">运行任务 <span>↗</span></button></div></div>
+    <div id="visual-selection" class="visual-selection" hidden><img id="visual-preview" alt="所选图片预览"><div><b id="visual-name"></b><small>仅提交至配置的本地模型</small></div><button id="clear-visual" class="text-btn" aria-label="移除图片">移除</button></div><textarea id="message" placeholder="例如：整理本地模型实验的下一步建议…" rows="4"></textarea>
+    <div class="composer-bar"><div class="composer-tools"><button id="mic" class="icon-btn" title="录音" aria-label="录音"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg><span id="mic-label">语音输入</span></button><button id="attach-visual" class="icon-btn"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg>图片</button><input id="visual-file" type="file" accept="image/png,image/jpeg" hidden><span class="composer-shortcut">⌘ Enter</span></div><div class="composer-tools"><button id="cancel-local" class="secondary" hidden>停止等待</button><button id="send" class="primary">运行任务 <span>↗</span></button></div></div>
    </div>
    <div class="section-label"><h2>工作流</h2><span>快捷启动</span></div>
    <div class="cards">
     <button class="card" id="quick-relay"><span class="card-icon">⇄</span><strong>Codex ↔ ChatGPT</strong><span>交付文件，等待反馈，返回工程任务。</span><span class="card-arrow">↗</span></button>
-    <button class="card" id="quick-local"><span class="card-icon">◉</span><strong>本地模型对话</strong><span>使用本地兼容 API 运行短任务。</span><span class="card-arrow">↗</span></button>
+    <button class="card" id="quick-local"><span class="card-icon">◉</span><strong>本地模型对话</strong><span>使用本地模型分析文字和选定图片。</span><span class="card-arrow">↗</span></button>
     <button class="card" id="quick-activity"><span class="card-icon">≋</span><strong>运行记录</strong><span>检查耗时、结果与中断状态。</span><span class="card-arrow">↗</span></button>
    </div>
    <div id="local-result" class="result" hidden><div class="section-label"><h2>模型结果 <small id="result-metrics"></small></h2><button id="copy-local" class="text-btn">复制</button></div><pre id="local-answer"></pre></div>

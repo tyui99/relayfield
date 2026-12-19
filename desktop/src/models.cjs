@@ -15,7 +15,7 @@ async function probe(base) {
   }
 }
 
-async function complete(settings, text, signal) {
+async function complete(settings, text, signal, imageUrl) {
   const start = performance.now();
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(90000)]);
   let model = settings.llmModel.trim();
@@ -26,11 +26,13 @@ async function complete(settings, text, signal) {
     model = models.data?.[0]?.id;
     if (!model) throw new Error('The local service has no available models');
   }
+  const content = String(text).slice(0, 50000);
+  const message = imageUrl ? [{ type: 'text', text: content }, { type: 'image_url', image_url: { url: imageUrl } }] : content;
   const response = await fetch(endpoint(settings.llm, '/chat/completions'), {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error',
     signal: deadline,
     body: JSON.stringify({
-      model, messages: [{ role: 'user', content: String(text).slice(0, 50000) }],
+      model, messages: [{ role: 'user', content: message }],
       temperature: 0.2, max_tokens: 512
     })
   });

@@ -4,6 +4,7 @@ let selected = null;
 let opened = false;
 let recording = null;
 let handoffSource = null;
+let visualFile = null;
 
 function notify(message, error = false) {
   const item = byId('notification');
@@ -47,22 +48,45 @@ byId('docs').onclick = () => api.docs();
 byId('send').onclick = () => run(byId('send'), async () => {
   const text = byId('message').value.trim();
   if (!text) return notify('请输入任务描述。', true);
-  if (/codex/i.test(text) && /chatgpt|chat|交接|回传|搬运/i.test(text)) {
+  if (!visualFile && /codex/i.test(text) && /chatgpt|chat|交接|回传|搬运/i.test(text)) {
     byId('review-prompt').value = text; navigate('handoff');
     return notify('选择 Codex 来源、需要交付的文件和 ChatGPT 目标会话。');
   }
   notify('本地模型正在处理…');
   byId('cancel-local').hidden = false;
+  byId('attach-visual').disabled = true; byId('clear-visual').disabled = true;
   byId('local-result').hidden = true;
   try {
-    const result = check(await api.runTask(text));
+    const image = visualFile ? await visualFile.arrayBuffer() : null;
+    const result = check(await api.runTask(text, image));
     if (result.cancelled) return notify('已停止等待本地模型。');
     byId('local-answer').textContent = result.answer;
     byId('result-metrics').textContent = formatDuration(result.elapsedMs) + (result.tokens == null ? '' : ' · ' + result.tokens + ' tokens');
     byId('local-result').hidden = false;
     notify('本地模型已回复');
-  } finally { byId('cancel-local').hidden = true; }
+  } finally {
+    byId('cancel-local').hidden = true;
+    byId('attach-visual').disabled = false; byId('clear-visual').disabled = false;
+  }
 });
+byId('attach-visual').onclick = () => byId('visual-file').click();
+byId('visual-file').onchange = () => {
+  const file = byId('visual-file').files[0];
+  if (!file) return;
+  if (!['image/png','image/jpeg'].includes(file.type) || file.size > 8 * 1024 * 1024) return notify('请选择小于 8 MB 的 PNG 或 JPG。', true);
+  visualFile = file;
+  const reader = new FileReader();
+  reader.onload = () => { if (visualFile === file) byId('visual-preview').src = reader.result; };
+  reader.readAsDataURL(file);
+  byId('visual-name').textContent = file.name;
+  byId('visual-selection').hidden = false;
+};
+byId('clear-visual').onclick = () => {
+  visualFile = null;
+  byId('visual-file').value = '';
+  byId('visual-preview').removeAttribute('src');
+  byId('visual-selection').hidden = true;
+};
 byId('cancel-local').onclick = () => api.cancelTask();
 byId('message').addEventListener('keydown', event => {
   if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
@@ -207,7 +231,7 @@ async function checkConnections() {
   byId('codex-status').className = result.codex.connected ? 'up' : '';
 }
 byId('check-services').onclick = () => run(byId('check-services'), checkConnections);
-const kinds = { local: '本地模型', voice: '语音转录', handoff: '发送并等待', wait: '继续等待', return: '返回 Codex' };
+const kinds = { local: '本地模型', vision: '视觉分析', voice: '语音转录', handoff: '发送并等待', wait: '继续等待', return: '返回 Codex' };
 const statuses = { running: '运行中', succeeded: '完成', failed: '失败', cancelled: '已停止', interrupted: '已中断' };
 async function refreshJournal() {
   const rows = check(await api.journal());

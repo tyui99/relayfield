@@ -261,12 +261,23 @@ app.whenReady().then(async () => {
     });
   });
   handle('voice:transcribe', bytes => track('voice', () => transcribe(new Uint8Array(bytes), settings.asr, settings.asrModel)));
-  handle('task:run', async text => {
+  handle('task:run', async (text, imageBytes) => {
+    let imageUrl;
+    if (imageBytes) {
+      const bytes = Buffer.from(imageBytes);
+      if (!bytes.length || bytes.length > 8 * 1024 * 1024) throw new Error('Select a PNG or JPG under 8 MB');
+      const image = nativeImage.createFromBuffer(bytes);
+      if (image.isEmpty()) throw new Error('Could not decode the selected image');
+      const { width, height } = image.getSize();
+      const scale = Math.min(1, 1600 / Math.max(width, height));
+      const resized = scale < 1 ? image.resize({ width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }) : image;
+      imageUrl = resized.toDataURL();
+    }
     if (localAbort) throw new Error('A local task is already running');
     localAbort = new AbortController();
     const signal = localAbort.signal;
     try {
-      return await track('local', () => complete(settings, text, signal), signal);
+      return await track(imageUrl ? 'vision' : 'local', () => complete(settings, text, signal, imageUrl), signal);
     } catch (error) {
       if (signal.aborted) return { cancelled: true };
       throw error;

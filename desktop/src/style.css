@@ -112,3 +112,9 @@ pre { font-family: inherit; white-space: pre-wrap; overflow-wrap: anywhere; font
 .prompt-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
 .prompt-heading select { width: auto; max-width: 60%; font-size: 11px; padding: 6px 8px; color: #b7cbce; }
 .prompt-heading label { margin: 0; }
+
+.visual-selection { display:flex;align-items:center;gap:10px;padding:7px 9px;margin-bottom:5px;background:#202c32;border:1px solid #3b5057;border-radius:8px; }
+.visual-selection img { width:48px;height:42px;object-fit:contain;border-radius:4px;background:#11161c; }
+.visual-selection div { min-width:0;flex:1; }
+.visual-selection b { display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.visual-selection small { font-size:11px;color:var(--muted); }

@@ -26,6 +26,7 @@ Speak or type a task, connect a local model, and bring Codex and ChatGPT into th
 | Capability | Current version |
 | --- | --- |
 | **Voice or text** | Record a short utterance with a local ASR endpoint, edit the transcript, and send a task to a local model. |
+| **Local image analysis** | Choose a PNG/JPG image and ask a compatible local vision model about it. |
 | **Task activity** | Check local API connectivity, view timings and persisted task statuses, and stop waiting for a local model response. |
 | **Cross-chat workflows** | Choose a Codex thread and artifacts, send them to a specific ChatGPT chat, and review its reply before returning a prompt. |
 | **Menu bar / tray** | Launch the workspace with a global shortcut and keep it available from the system tray. |
@@ -52,6 +53,8 @@ Build an unpacked app with `npm run package:mac` on macOS or `npm run package:li
 ### Text and voice
 
 The workspace accepts text. Use Settings to configure an OpenAI-compatible local chat endpoint. If a model name is omitted, the first model from the service's model list is used. The microphone records a short utterance, sends 16 kHz mono PCM WAV (or the browser's actual configured sample rate) to the local transcription endpoint, and inserts the returned text for editing. It requires OS microphone permission and a compatible running ASR service. Local inference endpoints are restricted to loopback hosts. A remote model can be exposed on a loopback endpoint through an authorized transport, such as SSH forwarding.
+
+The image button accepts an explicitly selected PNG or JPG (up to 8 MB), with a local thumbnail. Images are resized to a maximum side length of 1600 pixels and sent to the configured loopback chat endpoint using the OpenAI `image_url` message format. Use a vision-capable model.
 
 ### Codex ↔ ChatGPT
 
