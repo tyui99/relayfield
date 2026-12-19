@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('desktop', {
   focusTarget: (id, pid) => call('target:focus', id, pid),
   showHint: (id, pid, label) => call('hint:show', id, pid, label),
   hideHint: () => call('hint:hide'),
+  snapshot: (id,pid) => call('windows:snapshot',id,pid),
+  saveText: text => call('files:save-text',text),
   windows: () => call('windows:list'),
   openMemory: url => call('memory:open', url),
   askMemory: (url, prompt) => call('memory:ask', url, prompt),

@@ -65,6 +65,9 @@ function execute(instruction = '') {
     await submit(prompt, !instruction);
   });
 }
+byId('save-answer').onclick = event => run(event.currentTarget, async () => {
+  if (check(await api.saveText(byId('local-answer').textContent))) notify('已创建文件');
+});
 byId('send').onclick = () => execute();
 async function submit(text, allowHandoff) {
   if (allowHandoff && !visualFile && /codex/i.test(text) && /chatgpt|chat|交接|回传|搬运/i.test(text)) {
@@ -123,8 +126,14 @@ byId('clear-visual').onclick = () => {
 };
 byId('cancel-local').onclick = () => api.cancelTask();
 byId('message').addEventListener('keydown', event => {
-  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-    if (event.isComposing) return;
+  if (event.key === 'Enter' && !event.shiftKey && !event.altKey) {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (!menu.hidden && !event.ctrlKey && !event.metaKey && input.value.slice(0,input.selectionEnd).match(/[@＠/][^\s@＠/]*$/u)) {
+      event.preventDefault();
+      acceptChoice(cursor);
+      return;
+    }
+    dismissMenu();
     event.preventDefault();
     if (!byId('send').disabled) byId('send').click();
   }

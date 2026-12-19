@@ -41,6 +41,7 @@ function showChoices(items, query) {
   const history = recentActions();
   choices = items.filter(item => item.note || item.name.toLowerCase().includes(query.toLowerCase()));
   choices.sort((a, b) => history.lastIndexOf(b.name) - history.lastIndexOf(a.name));
+  if (!choices.length && items[0]?.name === '引用文本文件') choices = [{...items[0], detail:'选择文件 · ' + query}];
   if (!choices.length) return;
   choices.forEach((choice, i) => {
     const row = document.createElement('button');
@@ -64,6 +65,15 @@ function filesMenu(query) {
       insertText('');
       byId('visual-file').click();
     }},
+    {name:'窗口截图', detail:currentTask.window ? '截取已绑定窗口，发送前预览' : '先定位，再点附上窗口', apply:() => {
+      insertText('');
+      byId(currentTask.window ? 'snapshot' : 'target').click();
+    }},
+    ...notes.map(note => ({name:'记忆 · ' + note.origin, detail:'将摘录插入草稿',
+      apply:() => insertText('\n【' + note.origin + '】\n' + note.text + '\n')})),
+    ...tabs.filter(t => t !== currentTask && t.answer).map(t => ({
+      name:'任务 · ' + t.name, detail:'引用该任务最近一次回复', apply:() => insertText('\n' + t.answer + '\n')
+    })),
     {name:'交接文件', detail:'选择附件，进入交接页', apply:async () => {
       const files = check(await api.chooseFiles());
       if (!files.length) return;
@@ -125,10 +135,10 @@ function suggestEdits() {
 
 function suggest() {
   end = input.selectionEnd;
-  const match = input.value.slice(0, end).match(/(?:^|\s)([@/])([^\s@/]*)$/u);
+  const match = input.value.slice(0, end).match(/(?:^|[^a-zA-Z0-9_.+-])([@＠/])([^\s@＠/]*)$/u);
   if (!match || input.selectionStart !== end) return dismissMenu();
   start = end - match[2].length - 1;
-  if (match[1] === '@') filesMenu(match[2]);
+  if (match[1] !== '/') filesMenu(match[2]);
   else commandsMenu(match[2]);
 }
 

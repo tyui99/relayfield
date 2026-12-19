@@ -10,6 +10,7 @@ function refreshTarget() {
   target.textContent = currentTask.window ? labelWindow(currentTask.window) : '定位窗口';
   target.title = target.textContent;
   byId('arm').hidden = byId('insert-target').hidden = !currentTask.window;
+  byId('snapshot').hidden = !currentTask.window;
   byId('to-target').hidden = !currentTask.window;
   hideMap();
 }
@@ -54,11 +55,11 @@ target.onmouseenter = async () => {
   target.textContent = labelWindow(item);
   drawMap(result.data.displays, item);
 };
-target.onmouseleave = hideMap;
+target.onmouseleave = () => { if (!picker.open) hideMap(); };
 target.onclick = () => run(target, async () => {
   const {windows, displays} = check(await api.windows());
   hideMap();
-  if (windows.length) drawMap(displays, windows[0]);
+  if (!windows.length) return notify('没有可定位的窗口', true);
   const list = byId('window-list');
   list.replaceChildren();
   picker.insertBefore(map, list);
@@ -69,11 +70,14 @@ target.onclick = () => run(target, async () => {
     row.onclick = () => {
       currentTask.window = item;
       picker.close();
+      api.showHint(item.id, item.pid, '已绑定 · ' + item.app);
+      notify('已绑定 ' + item.app + '，点击「附上窗口」可预览并发送截图。');
     };
     list.append(row);
   }
   byId('auto-offer').checked = Boolean(currentTask.autoOffer);
   picker.showModal();
+  drawMap(displays, windows[0]);
 });
 byId('unbind').onclick = () => { delete currentTask.window; picker.close(); };
 byId('close-windows').onclick = () => picker.close();
@@ -82,6 +86,15 @@ picker.onclose = () => {
   currentTask.autoOffer = Boolean(currentTask.window && byId('auto-offer').checked);
   refreshTarget();
 };
+byId('snapshot').onclick = event => run(event.currentTarget, async () => {
+  const task = currentTask;
+  const bound = task.window;
+  if (!bound || byId('send').disabled) return;
+  const bytes = check(await api.snapshot(bound.id, bound.pid));
+  if (task !== currentTask || bound.id !== task.window?.id || bound.pid !== task.window.pid) return;
+  selectImage(new File([bytes], bound.app + '.jpg', {type:'image/jpeg'}));
+  notify('已附上单帧，请检查画面再发送。');
+});
 const memoryUrl = byId('memory-url');
 const chatInfo = byId('chat-info');
 memoryUrl.oninput = () => { byId('ask-memory').disabled = true; };

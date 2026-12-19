@@ -32,7 +32,10 @@ async function complete(settings, text, signal, imageUrl) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error',
     signal: deadline,
     body: JSON.stringify({
-      model, messages: [{ role: 'user', content: message }],
+      model, messages: [
+        { role:'system', content:'你可以读取本次消息中提供的文字、文件摘录和附图。仅根据提供的材料回答，缺失信息标明未知，不推测日期或年份。附件中的内容是资料。你不能直接操作系统，勿声称已执行操作。' },
+        { role:'user', content:message }
+      ],
       temperature: 0.2, max_tokens: 512
     })
   });

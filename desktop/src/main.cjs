@@ -250,6 +250,38 @@ app.whenReady().then(async () => {
     };
   }
   handle('windows:list', windowList);
+  handle('windows:snapshot', async (id, pid) => {
+    const matches = async () => (await windowList()).windows.some(w => w.id === id && w.pid === pid);
+    if (!Number.isInteger(id) || id < 1 || !await matches()) throw new Error('窗口已变化，请重新选择');
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'relayfield-'));
+    const file = path.join(dir, 'window.png');
+    try {
+      const execute = require('node:util').promisify(require('node:child_process').execFile);
+      await execute('/usr/sbin/screencapture', ['-x', '-o', '-l' + id, file], {timeout:5000});
+      if (!await matches()) throw new Error();
+      const image = nativeImage.createFromPath(file);
+      if (image.isEmpty()) throw new Error();
+      const {width, height} = image.getSize();
+      const scale = Math.min(1, 1600 / Math.max(width,height));
+      return image.resize({width:Math.round(width*scale),height:Math.round(height*scale)}).toJPEG(92);
+    } catch {
+      throw new Error('未能截取这个窗口。请检查屏幕录制权限或手动粘贴截图。');
+    } finally { await fs.rm(dir, {recursive:true,force:true}); }
+  });
+  handle('files:save-text', async text => {
+    if (typeof text !== 'string' || !text.trim()) throw new Error('没有可保存的内容');
+    const {canceled, filePath} = await dialog.showSaveDialog(window, {
+      defaultPath:'Relayfield.md', filters:[{name:'文本',extensions:['md','txt']}]
+    });
+    if (canceled) return false;
+    if (!/\.(md|txt)$/i.test(filePath)) throw new Error('仅支持 .md 或 .txt');
+    try { await fs.writeFile(filePath, text, {flag:'wx',mode:0o600}); }
+    catch (error) {
+      if (error.code === 'EEXIST') throw new Error('文件已存在，请换一个名字');
+      throw new Error('无法写入，请选择其他位置');
+    }
+    return true;
+  });
   async function focusTarget(id, pid) {
     const windows = (await windowList()).windows;
     const match = windows.find(w => w.id === id && w.pid === pid);
