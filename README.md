@@ -4,6 +4,8 @@
 
 # Relayfield
 
+[Pair devices](https://tyui99.github.io/relayfield/) · Same Wi-Fi, two browsers. Exchange invitations privately and compare the six digits before sharing text, tasks, files (16 MiB) or a screen where supported. View only. No relay or unattended access.
+
 **A local-first desktop assistant for macOS and Linux.**
 
 Speak, type or paste a screenshot. Rewrite, translate or extract tasks with a local model. Save your own instructions for next time.

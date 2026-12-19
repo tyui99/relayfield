@@ -45,6 +45,7 @@ for (const button of document.querySelectorAll('.nav')) button.addEventListener(
 byId('quick-relay').onclick = () => { navigate('handoff'); if (byId('message').value.trim()) byId('review-prompt').value = byId('message').value; };
 byId('services').onclick = () => navigate('settings');
 
+byId('mobile').onclick = () => api.mobile();
 byId('docs').onclick = () => api.docs();
 const input = byId('message');
 const composer = document.querySelector('.composer');

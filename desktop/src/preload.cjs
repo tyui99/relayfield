@@ -21,5 +21,6 @@ contextBridge.exposeInMainWorld('desktop', {
   waitChat: () => call('chat:wait'), stopChat: () => call('chat:stop'),
   sendCodex: text => call('codex:send', text),
   transcribe: bytes => call('voice:transcribe', bytes), runTask: (text, image) => call('task:run', text, image),
+  mobile: () => call('url:mobile'),
   docs: () => call('url:docs'), onActivity: callback => ipcRenderer.on('activity', (_, event) => callback(event))
 });

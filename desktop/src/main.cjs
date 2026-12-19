@@ -482,6 +482,7 @@ app.whenReady().then(async () => {
       localAbort = null;
     }
   });
+  handle('url:mobile', () => shell.openExternal('https://tyui99.github.io/relayfield/'));
   handle('url:docs', () => shell.openExternal('https://github.com/tyui99/relayfield'));
 });
 app.on('activate', showWindow);
