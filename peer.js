@@ -159,6 +159,48 @@ function card(title) {
   el('items').prepend(item);
   return item;
 }
+function translationButton(item, text) {
+  if (!window.Translator) return;
+  const direction = document.createElement('select');
+  direction.setAttribute('aria-label','翻译方向');
+  direction.add(new Option('英文 → 中文','en'));
+  direction.add(new Option('中文 → 英文','zh'));
+  direction.value = /[\u4e00-\u9fff]/.test(text) ? 'zh' : 'en';
+  const button = document.createElement('button');
+  button.className = 'soft';
+  button.textContent = '本机翻译 · 首次可能下载语言包';
+  const result = document.createElement('div');
+  button.onclick = async () => {
+    const sourceLanguage = direction.value;
+    const targetLanguage = sourceLanguage === 'zh' ? 'en' : 'zh';
+    button.disabled = direction.disabled = true;
+    result.textContent = '正在准备本机翻译…';
+    let translator;
+    try {
+      translator = await window.Translator.create({sourceLanguage,targetLanguage});
+      const translated = await translator.translate(text);
+      result.textContent = translated;
+      const reply = document.createElement('button');
+      reply.textContent = '放入草稿';
+      reply.onclick = () => {
+        const field = el('message');
+        if (translated.length > field.maxLength || field.value.trim()) {
+          status('草稿非空或译文过长，请手动复制。');
+          return;
+        }
+        field.value = translated;
+        field.focus();
+      };
+      result.append(reply);
+    } catch {
+      result.textContent = '本机翻译不可用，请复制原文到 Relayfield 翻译。';
+    } finally {
+      translator?.destroy();
+      button.disabled = direction.disabled = false;
+    }
+  };
+  item.append(direction,button,result);
+}
 function receive(data) {
   if (typeof data === 'string') {
     if (data.length > 16000) throw new Error();
@@ -183,6 +225,7 @@ function receive(data) {
     copy.textContent = '复制';
     copy.onclick = async () => { await navigator.clipboard.writeText(info.text); copy.textContent = '已复制'; };
     item.append(copy);
+    translationButton(item, info.text);
     return;
   }
   if (!incoming || !data.byteLength || incoming.bytes + data.byteLength > incoming.size) throw new Error();
