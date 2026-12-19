@@ -39,7 +39,7 @@ function highlight(index) {
 function showChoices(items, query) {
   dismissMenu();
   const history = recentActions();
-  choices = items.filter(item => item.name.toLowerCase().includes(query.toLowerCase()));
+  choices = items.filter(item => item.note || item.name.toLowerCase().includes(query.toLowerCase()));
   choices.sort((a, b) => history.lastIndexOf(b.name) - history.lastIndexOf(a.name));
   if (!choices.length) return;
   choices.forEach((choice, i) => {
@@ -97,6 +97,13 @@ function commandsMenu(query) {
       insertText('');
       byId('copy-local').click();
     }});
+  }
+  if (query) {
+    for (const note of notes) {
+      if (!note.origin.toLowerCase().includes(query.toLowerCase()) && !note.text.toLowerCase().includes(query.toLowerCase())) continue;
+      items.push({name:note.origin, detail:'本地摘录 · 插入草稿', note:true,
+        apply:() => insertText('【' + note.origin + '】\n' + note.text + '\n')});
+    }
   }
   showChoices(items, query);
 }
@@ -206,7 +213,7 @@ api.onActivity(event => {
   if (event.type === 'quick-focus') {
     document.body.classList.remove('preview');
     input.focus();
-    if (input.value.trim()) suggestEdits();
+    if (currentTask.hint || input.value.trim()) dismissMenu();
     else {
       start = end = 0;
       commandsMenu('');
@@ -214,6 +221,6 @@ api.onActivity(event => {
   }
 });
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || event.isComposing || editor.open || !document.body.classList.contains('compact')) return;
+  if (event.key !== 'Escape' || event.isComposing || document.querySelector("dialog[open]") || !document.body.classList.contains('compact')) return;
   if (!event.defaultPrevented && menu.hidden) api.hideQuick();
 });

@@ -46,6 +46,12 @@ npm ci
 npm start
 ```
 
+## Task tabs and local memory
+
+Use + to open a draft and Ctrl+Tab to switch while typing. Manage lets you pin a name and an editable Tab hint. Drafts, images and results live in the current session. Quick input hides after 20 seconds of inactivity when idle.
+
+Memory imports selected Markdown or text files and excerpts from the selected Codex reply. Review before saving. Type `/keyword` to find a saved excerpt and Tab to insert it. Snapshots and pinned hints are stored in local browser storage as plain text. They are shared across tabs, stay until deleted and do not sync with source changes.
+
 Open quick input with Ctrl/Command + Shift + J. Enable right-edge wake in the tray and hide the window. Hover near the middle of the right edge, then click to focus. Local ranking remembers up to 12 recently chosen command names. Clear or disable it in Settings.
 
 Paste text or finish dictating to see editing suggestions. Type `/` for saved instructions and clipboard actions, or `@` for a file picker. Use ↑/↓ to select, Tab to accept and Esc to dismiss. UTF-8 text files up to 48,000 bytes are inserted into the draft. File handoffs require a separate confirmation.

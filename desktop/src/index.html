@@ -31,6 +31,32 @@
     <div class="wave" aria-hidden="true"></div>
     <h1>今天，想推进什么？</h1>
    </div>
+   <div class="tabbar">
+    <div id="tabs"></div>
+    <button id="new-task" aria-label="新任务">＋</button>
+    <button id="manage-task">管理</button>
+    <button id="memory">记忆</button>
+   </div>
+   <dialog id="task-editor">
+    <form id="task-form">
+     <h2>管理任务</h2>
+     <label>标签名<input id="task-name" required maxlength="24"></label>
+     <label>灰色提示 · 按 Tab 插入<textarea id="task-hint" rows="3" maxlength="2000"></textarea></label>
+     <label><input type="checkbox" id="pin-task"> 固定名称和提示，重启后保留</label>
+     <div class="actions"><button type="button" id="close-task" class="text-btn">关闭标签</button><button class="primary">保存</button></div>
+    </form>
+   </dialog>
+   <dialog id="sources">
+    <h2>本地记忆</h2>
+    <p>选择项目的 AGENTS.md、CLAUDE.md、个人笔记，或已选 Codex 会话的最新回复。只保存你确认的摘录。</p>
+    <input type="file" id="note-file" accept=".md,.txt" hidden>
+    <div class="actions"><button id="pick-note" class="secondary">读取文件</button><button id="pick-codex" class="secondary">已选 Codex 回复</button></div>
+    <label>来源<input id="origin" maxlength="80"></label>
+    <label>摘录<textarea id="excerpt" rows="4" maxlength="4000"></textarea></label>
+    <p id="note-info"></p>
+    <div class="actions"><button class="primary" id="store-note">保存到本机</button><button class="secondary" id="done-note">关闭</button></div>
+    <div id="notes"></div>
+   </dialog>
    <div class="composer">
     <label class="sr" for="message">任务描述</label>
     <div id="visual-selection" class="visual-selection" hidden><img id="visual-preview" alt="所选图片预览"><div><b id="visual-name"></b><small>仅提交至配置的本地模型</small></div><button id="clear-visual" class="text-btn" aria-label="移除图片">移除</button></div><textarea id="message" autofocus placeholder="输入文字或粘贴截图，按 / 选指令，@ 引用文件…" rows="4"></textarea>
@@ -106,4 +132,5 @@
 </div>
 <script src="renderer.js"></script>
 <script src="suggestions.js"></script>
+<script src="tasks.js"></script>
 </body></html>

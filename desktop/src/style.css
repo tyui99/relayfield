@@ -183,3 +183,14 @@ dialog .actions { justify-content:flex-end; }
 .compact .primary { padding:7px 10px; }
 .preview .workspace { display:none; }
 .preview .app::before { content:'Relayfield  ·  点击输入，Tab 选用指令'; margin:auto; color:var(--accent); }
+.tabbar, #tabs { display:flex; gap:4px; align-items:center; }
+.tabbar { margin-bottom:8px; }
+#tabs { flex:1; min-width:0; overflow:auto; scrollbar-width:thin; }
+.tabbar button { background:transparent; color:#a2afbe; border-radius:8px; padding:7px 9px; font-size:12px; white-space:nowrap; }
+.tabbar button:hover, #tabs .active { background:#253c39; color:#a5e8d1; }
+#tabs button { max-width:150px; overflow:hidden; text-overflow:ellipsis; flex-shrink:0; }
+#pin-task { width:auto; }
+#notes details { padding:12px 0; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+#notes summary { cursor:pointer; }
+#notes pre { max-height:130px; }
+.compact #suggestions { max-height:110px; }

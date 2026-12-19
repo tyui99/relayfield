@@ -37,6 +37,8 @@ let normalBounds;
 let edgeTimer;
 let edgeSince = 0;
 let preview = false;
+let edgeArmed = true;
+let previewUntil = 0;
 
 function showWindow() {
   if (!window || window.isDestroyed()) createWindow();
@@ -67,6 +69,8 @@ function openQuick(passive = false) {
     y: area.y + Math.round((area.height - height) / 2) });
   if (!passive) window.setMinimumSize(360, 300);
   preview = passive;
+  edgeArmed = false;
+  previewUntil = Date.now() + 3500;
   emit('compact', passive ? 'preview' : true);
   if (passive) return;
   window.show();
@@ -83,14 +87,15 @@ function watchEdge(enabled) {
     const point = screen.getCursorScreenPoint();
     if (preview) {
       const box = window.getBounds();
-      if (point.x < box.x - 10 || point.x > box.x + box.width + 10 ||
+      if (Date.now() >= previewUntil || point.x < box.x - 10 || point.x > box.x + box.width + 10 ||
           point.y < box.y - 10 || point.y > box.y + box.height + 10) window.hide();
       return;
     }
     const area = screen.getDisplayNearestPoint(point).workArea;
     const nearEdge = point.x >= area.x + area.width - 4 && point.x < area.x + area.width &&
       Math.abs(point.y - area.y - area.height / 2) < 42;
-    if (!nearEdge) edgeSince = 0;
+    if (!nearEdge) { edgeSince = 0; edgeArmed = true; }
+    else if (!edgeArmed) return;
     else if (!edgeSince) edgeSince = Date.now();
     else if (Date.now() - edgeSince >= 300) {
       edgeSince = 0;
