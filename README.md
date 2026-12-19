@@ -23,6 +23,12 @@ Speak, type or paste a screenshot. Rewrite, translate or extract tasks with a lo
 
 <img src="docs/images/workspace.png" alt="Relayfield macOS workspace" width="100%">
 
+## Paper lab · macOS
+
+Show page 4 of Attention Is All You Need with the Scaled Dot-Product Attention heading visible. Choose 选择窗口 → 整页论文 → 确认绑定. Press ⌘⇧Y, request an interactive diagram in Mandarin, then click the mic to stop. Screen recording and microphone permissions are required. Keep only the paper visible in the selected window.
+
+Paper mode is read-only. The heading selects a built-in interactive attention example with adjustable scores, dimension, scaling, PNG export and optional local Glimiboo cards. Other passages support editable steps via a local model, without automatic simulation.
+
 ## Creative drafts
 
 Choose 创作 in the workbench. Separate steps with newlines or → to export a PNG locally. Study, code, illustration, storyboard and music templates prepare editable outlines, not rendered media.

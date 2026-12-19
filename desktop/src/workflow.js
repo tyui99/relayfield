@@ -46,16 +46,55 @@ async function selectLibrary(clear) {
 byId('folder').onclick = e => run(e.currentTarget,()=>selectLibrary(false));
 byId('forget-folder').onclick = e => run(e.currentTarget,()=>selectLibrary(true));
 input.addEventListener('input',matchFiles);
+function detectPaper(text) {
+  const normalized = text.normalize('NFKC').replace(/[\s‐‑–—-]/g,'').toLowerCase();
+  const found = /scaleddotproductattention|缩放点积注意力/.test(normalized);
+  byId('paper').hidden = !found;
+  return found;
+}
+input.addEventListener('input',()=>detectPaper(input.value));
+byId('paper').onclick = e => run(e.currentTarget,async()=>check(await api.paper()));
+async function draftSteps(text) {
+  const selected = text.trim();
+  if (!selected) return notify('请先选择论文中的算法段落或读取一页。',true);
+  if (selected.length > 6000) return notify('请选取 6000 字符以内的方法段落。',true);
+  notify('正在本机提取算法步骤…');
+  byId('cancel-local').hidden = false;
+  try {
+    const result = check(await api.runTask('从以下论文摘录中提取有明确依据的算法步骤。只输出 2 到 8 行简洁的中文短语，每行最多 20 字，每行一个步骤，不要编号。若没有完整算法只输出 UNKNOWN。\n'+selected));
+    if (result.cancelled) return notify('已取消');
+    const steps = result.answer.trim().split(/\n+|→|->/).map(s=>s.replace(/^\s*(?:[-*]|\d+[、.)])\s*/,'').trim()).filter(Boolean);
+    if (steps.length<2 || steps.length>8 || /UNKNOWN/i.test(result.answer))
+      return notify('未能提取可靠的步骤，请缩小到方法段落后重试。',true);
+    studioFormat.value='flow';
+    studioCopy.value=steps.join('\n');
+    byId('use-answer').disabled=byId('local-result').hidden;
+    studioPlan();
+    studioDialog.showModal();
+    notify('步骤由本地模型提取，请对照原文检查。此模式不生成可执行代码。');
+  } finally { byId('cancel-local').hidden = true; }
+}
+byId('paper-steps').onmousedown = e=>e.preventDefault();
+byId('paper-steps').onclick = e=>{
+  if (busy()) return;
+  const selected = input.value.slice(input.selectionStart,input.selectionEnd) || input.value;
+  run(byId('send'),()=>draftSteps(selected));
+};
 async function prepareContext(command) {
   matchFiles();
   const b = currentTask.window;
-  if (!b || !/当前窗口|读取会话|当前聊天|当前会话|这个窗口/.test(command)) return;
+  if (!b || !/当前窗口|读取会话|当前聊天|当前会话|这个窗口|论文|算法图|交互演示/.test(command)) return;
   const {text} = check(await api.snapshot(b.id,b.pid,b.key));
   if (currentTask.window?.key !== b.key) return;
   if (!text) return notify('未读到文字，请检查所选区域',true);
   input.value += '\n【窗口识别 · 请核对】\n'+text+'\n';
   matchFiles();
-  notify('语音和会话已就绪，可点选相关文件后发送');
+  const found = detectPaper(text);
+  if (/论文|算法图|交互演示/.test(command)) {
+    if (!found) return draftSteps(text);
+    notify('已匹配缩放点积注意力，打开本地教学示例。');
+    check(await api.paper());
+  } else notify('语音和会话已就绪，可点选相关文件后发送');
 }
 api.voiceShortcut().then(r=>{
   byId('voice-key').textContent = r.data ? '语音  ⌘ ⇧ Y　·　再按一次结束' : '语音快捷键被占用，请点击麦克风';

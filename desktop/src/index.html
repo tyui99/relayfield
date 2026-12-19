@@ -25,15 +25,15 @@
  </aside>
  <main class="workspace">
   <header class="topbar"><span id="section-title">工作台</span>
-    <button id="target" class="text-btn">选择会话</button><div><button id="hide-app" class="text-btn">隐藏</button><button id="quick-toggle" class="text-btn">小窗</button><span class="key" id="shortcut-label">⌘ ⇧ J</span></div></header>
+    <button id="target" class="text-btn">选择窗口</button><div><button id="hide-app" class="text-btn">隐藏</button><button id="quick-toggle" class="text-btn">小窗</button><span class="key" id="shortcut-label">⌘ ⇧ J</span></div></header>
   <canvas id="map" width="560" height="300" hidden></canvas>
   <dialog id="windows">
-   <div class="pick-head"><h2>选择会话</h2><input id="filter-window" placeholder="搜索应用或窗口"></div>
+   <div class="pick-head"><h2>选择窗口</h2><input id="filter-window" placeholder="搜索应用或窗口"></div>
    <div class="pick-grid"><div id="window-list"></div>
     <div class="pick-stage">
      <div id="pick-info" role="status">点选窗口查看本机预览。只截取你点击的窗口。</div>
      <canvas id="scene" hidden></canvas>
-     <div class="pick-head"><button id="region" class="secondary">① 聊天区域</button>
+     <div class="pick-head"><button id="page-mode" class="secondary">整页论文</button><button id="region" class="secondary">① 聊天区域</button>
       <button id="anchor" class="secondary">② 会话标题</button>
       <button id="bind" class="primary" disabled>确认绑定</button></div>
     </div>
@@ -82,6 +82,7 @@
     <div class="actions"><button class="primary" id="store-note">保存到本机</button><button class="secondary" id="done-note">关闭</button></div>
     <div id="notes"></div>
    </dialog>
+   <button id="paper" class="secondary" hidden>✳　缩放点积注意力　·　打开交互实验</button>
    <button id="cue" hidden></button>
    <div class="source-strip">
     <button id="folder" title="仅匹配选定目录的文件名">＋ 关联文件夹</button>
@@ -99,7 +100,7 @@
     <button data-action="润色下面的内容，保留原意，只输出改写结果。">润色</button>
     <button data-action="将中文译成英文，其他语言译成中文，只输出译文。">中英互译</button>
     <button data-action="提取以下内容中的待办事项，保留已知负责人和期限。">提取待办</button>
-    <button id="create-studio">✦ 创作</button><button id="save-action">＋ 存为快捷指令</button>
+    <button id="paper-steps">段落转图</button><button id="create-studio">✦ 创作</button><button id="save-action">＋ 存为快捷指令</button>
    </div>
    <div id="saved-actions" class="tools"></div>
    <dialog id="editor">
@@ -177,7 +178,7 @@
     <button id="save-settings" class="primary">保存设置</button>
    </div>
   </section>
-  <footer class="footer"><span>Relayfield <span class="subtle">v0.5 preview</span></span><span id="footer-state">等待任务</span></footer>
+  <footer class="footer"><span>Relayfield <span class="subtle">v0.6 preview</span></span><span id="footer-state">等待任务</span></footer>
  </main>
 </div>
 <script src="renderer.js"></script>

@@ -309,12 +309,12 @@ app.whenReady().then(async () => {
     return {key,bytes:image.toJPEG(86),suggestion};
   });
   handle('windows:release', () => { previewVersion++; previewImage = null; });
-  handle('windows:bind', async (key,region,anchor) => {
+  handle('windows:bind', async (key,region,anchor,paper) => {
     if (!previewImage || previewImage.key !== key) throw new Error('请重新预览');
     const {image,id,pid} = previewImage;
     const signature = fingerprint(image,anchor);
     crop(image,region);
-    bindings.set(key,{id,pid,region,anchor,signature});
+    bindings.set(key,{id,pid,region,anchor,signature,paper});
     if (bindings.size > 32) bindings.delete(bindings.keys().next().value);
     return key;
   });
@@ -339,17 +339,50 @@ app.whenReady().then(async () => {
         text:result?.stdout.trim().slice(0,12000) || ''};
     } finally { await fs.rm(dir,{recursive:true,force:true}); }
   });
-  handle('files:diagram',async bytes=>{
+  async function saveDiagram(bytes,owner=window) {
     if (!(bytes instanceof ArrayBuffer) || bytes.byteLength>8000000) throw new Error('图片格式不正确');
     const image = nativeImage.createFromBuffer(Buffer.from(bytes));
     if (image.isEmpty()) throw new Error('无效图片');
-    const {canceled,filePath} = await dialog.showSaveDialog(window,{
+    const {canceled,filePath} = await dialog.showSaveDialog(owner,{
       defaultPath:'Relayfield.png',filters:[{name:'PNG',extensions:['png']}]
     });
     if (canceled) return false;
     if (!/\.png$/i.test(filePath)) throw new Error('请选择 PNG 文件');
     try { await fs.writeFile(filePath,image.toPNG(),{flag:'wx',mode:0o600}); }
     catch { throw new Error('文件已存在或无法写入，请换一个名称'); }
+    return true;
+  }
+  handle('files:diagram', bytes=>saveDiagram(bytes));
+  let lab;
+  ipcMain.handle('paper:save',async (event,bytes)=>{
+    if (!lab || event.sender!==lab.webContents) throw new Error('Invalid sender');
+    try { return {ok:true,data:await saveDiagram(bytes,lab)}; }
+    catch { return {ok:false}; }
+  });
+  ipcMain.handle('paper:cards',async (event,score,dim,scaled)=>{
+    if (!lab || event.sender!==lab.webContents || !Number.isInteger(score) || score < -12 || score > 24 ||
+        ![16,32,64,128,256,512].includes(dim) || typeof scaled!=='boolean') throw new Error('无效实验');
+    const p=[score,4,0].map(v=>Math.exp(v/(scaled?Math.sqrt(dim):1)));
+    const y=(p[0]-p[2])/(p[0]+p[1]+p[2]);
+    try {
+      await require('./studio.cjs')('缩放点积注意力',[
+        {title:'输入',text:'点积 ['+[score,4,0].join(', ')+']，V = [1, 0, −1]'},
+        {title:'实验设置',text:'dₖ = '+dim+'，'+(scaled?'除以 √dₖ':'不缩放')+'，再做 softmax'},
+        {title:'观察与追问',text:'输出 '+y.toFixed(4)+'。改变缩放后，权重为什么会变化？'}
+      ]);
+      return true;
+    } catch { return false; }
+  });
+  handle('paper:open', async () => {
+    if (lab) { lab.show(); lab.focus(); return true; }
+    lab = new BrowserWindow({width:1030,height:890,minWidth:700,minHeight:650,
+      backgroundColor:'#f5f6f2',title:'Glimiboo · 论文实验室',
+      webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,
+        preload:path.join(__dirname,'paper-preload.cjs')}});
+    lab.on('closed',()=>{ lab=null; });
+    lab.webContents.on('will-navigate',event=>event.preventDefault());
+    lab.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+    await lab.loadFile(path.join(__dirname,'paper.html'));
     return true;
   });
   handle('files:save-text', async text => {
@@ -404,6 +437,7 @@ app.whenReady().then(async () => {
   handle('target:insert', async (id, pid, text, immediate, key) => {
     if (process.platform !== 'darwin' || typeof text !== 'string' || !text.trim() || text.length > 50000)
       throw new Error('请在 Mac 上选择有效内容');
+    if (bindings.get(key)?.paper) throw new Error('论文模式只读');
     stopAssist();
     const binary = app.isPackaged ? path.join(process.resourcesPath, 'RelayAssist') : path.join(ROOT, 'dist/RelayAssist');
     await fs.access(binary);

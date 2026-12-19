@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+<title>Glimiboo · 论文实验室</title>
+<link rel="stylesheet" href="paper.css">
+<header><b>✳　Glimiboo</b>　 /　 论文实验室 <span>本地计算　·　单头示例</span></header>
+<main>
+<small>TRANSFORMER　 /　 ATTENTION</small>
+<h1>一个词，怎样分配注意力？</h1>
+<p>对一个查询，先比较三个键，再用权重对三个值求和。</p>
+<section>
+<div class="legend"><b>缩放点积注意力</b><button id="save">保存算法图 PNG ↓</button></div>
+<canvas width="1900" height="534" id="chart" aria-label="注意力计算示意图"></canvas>
+</section>
+<div class="grid">
+<section><div class="legend"><b>修改输入</b><button id="reset">重置</button></div>
+<label>第一个点积 q·k₁ <output id="score"></output></label>
+<input id="s" type="range" min="-12" max="24" step="1" value="8">
+<label>键维度 dₖ <output id="dim"></output></label>
+<input id="d" type="range" min="0" max="5" step="1" value="2">
+<label class="switch"><input type="checkbox" id="scale" checked> 除以 √dₖ</label>
+</section>
+<section><b>输出如何变化</b><h2 id="out"></h2><p id="why"></p><div class="tip">试试关闭缩放。最高权重会更集中吗？</div></section>
+</div>
+<div class="legend"><button id="cards">把本次参数和结果存到 Glimiboo Studio</button><span id="status" role="status"></span></div>
+<footer>公式参考 Attention Is All You Need §3.2.1，式 (1)。固定另外两个点积为 4 和 0，V 取标量 [1, 0, −1]。这是教学数据，改变维度时固定点积以单独观察缩放作用。</footer>
+</main><script src="paper.js"></script></html>

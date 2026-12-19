@@ -52,6 +52,7 @@ function switchTask(task) {
   byId('notification').hidden = true;
   showSource();
   matchFiles();
+  detectPaper(input.value);
   updateCue();
   input.focus();
 }

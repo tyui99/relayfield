@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('desktop', {
   selectLibrary: clear => call('library:select',clear),
   readLibrary: name => call('library:read',name),
   voiceShortcut: () => call('voice:shortcut'),
+  paper: () => call('paper:open'),
   openStudio: (title,cards) => call('studio:open',title,cards),
   previewWindow: (id,pid) => call('windows:preview',id,pid),
   releaseWindow: () => call('windows:release'),

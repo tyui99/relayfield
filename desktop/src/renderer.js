@@ -177,6 +177,7 @@ byId('read-screen').onclick = () => {
   byId('clear-visual').click();
   input.focus();
   input.setSelectionRange(input.value.length,input.value.length);
+  detectPaper(input.value);
   notify('已转成可编辑文字，图片已移除。');
 };
 byId('clear-visual').onclick = () => {

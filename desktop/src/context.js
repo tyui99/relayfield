@@ -7,10 +7,10 @@ function labelWindow(item) {
   return item.app + ' · ' + (item.title || '#' + item.id);
 }
 function refreshTarget() {
-  target.textContent = currentTask.window ? labelWindow(currentTask.window) : '选择会话';
+  target.textContent = currentTask.window ? labelWindow(currentTask.window) : '选择窗口';
   target.title = target.textContent;
-  byId('arm').hidden = !currentTask.window;
-  byId('insert-target').hidden = !currentTask.window || currentTask.window.key !== currentTask.resultKey;
+  byId('arm').hidden = !currentTask.window || !!currentTask.window.paper;
+  byId('insert-target').hidden = !currentTask.window || !!currentTask.window.paper || currentTask.window.key !== currentTask.resultKey;
   byId('snapshot').hidden = !currentTask.window;
   byId('to-target').hidden = byId('insert-target').hidden;
   hideMap();
@@ -85,7 +85,21 @@ function point(e) {
   const clamp = n => Math.max(0,Math.min(1,n));
   return {x:clamp((e.clientX-r.left)/r.width),y:clamp((e.clientY-r.top)/r.height)};
 }
+byId('page-mode').onclick = () => {
+  if (!candidate || !picture) return;
+  candidate.paper = true;
+  region = {x:0,y:0,w:1,h:1};
+  anchor = {x:.25,y:.12,w:.5,h:.14};
+  paint();
+  info.textContent='读取本页，金框用于检查页面变化。论文模式不允许回填。';
+  byId('bind').disabled=false;
+};
 scene.onpointerdown = e => {
+  if (candidate?.paper) {
+    candidate.paper=false;
+    region=anchor=null;
+    chooseMode('region');
+  }
   scene.setPointerCapture(e.pointerId);
   drawing = point(e);
   byId('bind').disabled = true;
@@ -163,7 +177,7 @@ target.onclick = () => run(target, async () => {
 });
 byId('bind').onclick = async () => {
   const item = candidate;
-  const res = await api.bindWindow(item.key,region,anchor);
+  const res = await api.bindWindow(item.key,region,anchor,!!item.paper);
   if (candidate !== item) return;
   if (!res.ok) { info.textContent=res.error; return; }
   if (currentTask.window || currentTask.detached) {
@@ -176,6 +190,7 @@ byId('bind').onclick = async () => {
   currentTask.window = item;
   updateCue();
   picker.close();
+  if (item.paper) return notify('已绑定论文。按 ⌘⇧Y 说「根据当前论文画算法图和交互演示」。');
   notify('已绑定 '+item.app+'。点「读取会话」获取当前区域，或用语音输入。');
 };
 byId('unbind').onclick = () => {
@@ -187,7 +202,7 @@ byId('unbind').onclick = () => {
 byId('close-windows').onclick = () => picker.close();
 picker.onclose = () => {
   resetPicker();
-  currentTask.autoOffer = Boolean(currentTask.window && byId('auto-offer').checked);
+  currentTask.autoOffer = Boolean(currentTask.window && !currentTask.window.paper && byId('auto-offer').checked);
   refreshTarget();
 };
 byId('snapshot').onclick = event => run(event.currentTarget, async () => {
