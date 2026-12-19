@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Relayfield · 设备互传</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header><strong>⤨　Relayfield</strong><span id="status">未连接</span></header>
+<h1>设备互传</h1>
+<p id="notice" role="status">两台设备连入同一 Wi-Fi，在任意一端发起连接。</p>
+<section id="pair">
+<button id="create">创建配对邀请</button>
+<label for="remote">收到邀请或回信？</label>
+<textarea id="remote" rows="3" placeholder="粘贴另一台设备发来的配对信息"></textarea>
+<button id="accept" class="soft">使用配对信息</button>
+<div id="share" hidden>
+<label for="local" id="caption"></label>
+<textarea id="local" readonly rows="2"></textarea>
+<button id="copy">复制配对信息</button>
+</div>
+</section>
+<section id="verify" hidden>
+<h2>核对两端数字</h2><output id="digits"></output>
+<button id="confirm">数字一致，允许互传</button>
+</section>
+<section id="sendbox" hidden>
+<video id="screen" hidden muted autoplay playsinline controls></video>
+<button id="display" hidden class="soft">共享画面 · 自选窗口</button>
+<textarea id="message" rows="4" maxlength="3000" placeholder="输入或粘贴文字、链接、任务…"></textarea>
+<div class="row"><select id="kind"><option value="text">文字</option><option value="task">任务</option></select><button id="send">发送</button></div>
+<input id="file" type="file" hidden>
+<button class="soft" id="pick">选择并发送文件 · 最高 16 MiB</button>
+<progress hidden id="progress"></progress>
+<h2>本次会话</h2><div id="items"></div>
+</section>
+<button id="reset" class="soft" hidden>断开并清空</button>
+<footer>配对信息含网络地址，只通过可信私聊交换。双方保持页面在前台。接收任务后可复制到工作台，文件由你手动保存。</footer>
+</main>
+<script src="peer.js"></script>
+</html>
