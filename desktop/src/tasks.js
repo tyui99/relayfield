@@ -156,16 +156,17 @@ byId('store-note').onclick = () => {
   renderNotes();
 };
 
+byId('hide-app').onclick = () => api.hideQuick();
 let idleTimer;
 function resetIdle() {
   clearTimeout(idleTimer);
   if (!document.body.classList.contains('compact')) return;
   idleTimer = setTimeout(() => {
     if (busy() || document.querySelector('dialog[open]')) return resetIdle();
-    if (!document.body.classList.contains('preview')) api.hideQuick();
+    if (!document.body.classList.contains('preview')) api.hideQuick(false);
   }, 20000);
 }
-for (const type of ['pointermove','pointerdown','keydown','input','wheel']) {
+for (const type of ['pointerdown','keydown','input','wheel']) {
   document.addEventListener(type, resetIdle, {passive:true});
 }
 api.onActivity(event => {

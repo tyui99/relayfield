@@ -204,3 +204,7 @@ dialog .actions { justify-content:flex-end; }
 #chat-memory summary { cursor:pointer; color:var(--accent); }
 #chat-memory input, #chat-memory textarea { margin:6px 0; }
 .compact .key { display:none; }
+
+#hide-app { -webkit-app-region:no-drag; white-space:nowrap; }
+
+#auto-offer { width:auto; }

@@ -28,6 +28,7 @@ mkdirSync(dataPath, { recursive: true, mode: 0o700 });
 app.setPath('userData', dataPath);
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 app.on('second-instance', showWindow);
+const runtime = require('./runtime.cjs').runtimes(path.join(dataPath, 'runtime.json'));
 const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');
 
 function emit(type, value) {
@@ -40,6 +41,12 @@ let preview = false;
 let edgeArmed = true;
 let previewUntil = 0;
 
+function hideWorkspace(reason = '') {
+  emit('hide', reason);
+  edgeArmed = false;
+  preview = false;
+  window.hide();
+}
 function showWindow() {
   if (!window || window.isDestroyed()) createWindow();
   if (normalBounds) {
@@ -118,14 +125,14 @@ function createWindow() {
   window.loadFile(path.join(__dirname, 'index.html'));
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());
-  window.on('ready-to-show', () => window.show());
+  window.once('ready-to-show', () => { if (!process.argv.includes('--background')) window.show(); });
   window.on('focus', () => {
     if (preview) {
       openQuick();
     }
   });
   window.on('hide', () => { preview = false; edgeSince = 0; });
-  window.on('close', event => { if (!quitting) { event.preventDefault(); emit('hide', ''); window.hide(); } });
+  window.on('close', event => { if (!quitting) { event.preventDefault(); hideWorkspace('manual'); } });
 }
 async function codexClient() {
   if (codexInitializing) return codexInitializing;
@@ -222,13 +229,14 @@ app.whenReady().then(async () => {
         dialog.showErrorBox('Relayfield', '无法保存边缘唤醒设置');
       }
     }},
+    { label: '隐藏工作台', click: () => hideWorkspace('manual') },
     { label: 'Open Relayfield', click: showWindow },
     { label: 'Stop waiting for ChatGPT', click: () => waitAbort?.abort() },
     { label: 'Stop waiting for local model', click: () => localAbort?.abort() },
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } }
   ]));
-  tray.on('click', showWindow);
+  if (process.platform !== 'darwin') tray.on('click', showWindow);
   globalShortcut.register('CommandOrControl+Shift+Space', showWindow);
 
   async function windowList() {
@@ -242,7 +250,7 @@ app.whenReady().then(async () => {
     };
   }
   handle('windows:list', windowList);
-  handle('target:focus', async (id, pid) => {
+  async function focusTarget(id, pid) {
     const windows = (await windowList()).windows;
     const match = windows.find(w => w.id === id && w.pid === pid);
     if (!match) throw new Error('窗口已关闭或不可见，请重新选择');
@@ -251,7 +259,7 @@ app.whenReady().then(async () => {
     const execute = require('node:util').promisify(require('node:child_process').execFile);
     const code = "ObjC.import('AppKit'); $.NSRunningApplication.runningApplicationWithProcessIdentifier(" +
       match.pid + ").activateWithOptions(2)";
-    if (normalBounds) window.hide();
+    hideWorkspace();
     await execute('/usr/bin/osascript', ['-l','JavaScript','-e',code], {timeout:3000});
     const front = (await windowList()).windows[0];
     if (front?.id !== id || front.pid !== pid) {
@@ -259,6 +267,37 @@ app.whenReady().then(async () => {
       throw new Error('请手动切换至选定窗口后粘贴');
     }
     return true;
+  }
+  handle('target:focus', focusTarget);
+  let assist;
+  const stopAssist = () => { assist?.kill(); assist = null; };
+  window.on('show', stopAssist);
+  app.on('before-quit', stopAssist);
+  handle('target:insert', async (id, pid, text, immediate) => {
+    if (process.platform !== 'darwin' || typeof text !== 'string' || !text.trim() || text.length > 50000)
+      throw new Error('请在 Mac 上选择有效内容');
+    stopAssist();
+    const binary = app.isPackaged ? path.join(process.resourcesPath, 'RelayAssist') : path.join(ROOT, 'dist/RelayAssist');
+    await fs.access(binary);
+    if (immediate) await focusTarget(id, pid);
+    else hideWorkspace();
+    const code = await new Promise(resolve => {
+      const child = require('node:child_process').spawn(binary, [], {stdio:['pipe','ignore','ignore']});
+      assist = child;
+      child.once('error', () => resolve(2));
+      child.stdin.on('error', () => resolve(2));
+      child.once('exit', status => {
+        if (assist === child) assist = null;
+        resolve(status);
+      });
+      child.stdin.end(JSON.stringify({id, pid, text, insert:immediate}));
+    });
+    if (code === 2 || code === 3 || code === 4) {
+      const message = code === 2 ? '请检查辅助功能权限' : '未找到可安全填写的输入框';
+      tray.setToolTip('Relayfield · ' + message);
+      throw new Error(message);
+    }
+    return code === 0;
   });
   const { showHint, hideHint } = require('./hint.cjs')(window, windowList);
   handle('hint:show', showHint);
@@ -289,13 +328,13 @@ app.whenReady().then(async () => {
     } finally { asking = false; }
   });
   handle('clipboard:paste', () => clipboard.readText());
-  globalShortcut.register('CommandOrControl+Shift+J', () => openQuick());
+  globalShortcut.register('CommandOrControl+Shift+J', () => normalBounds && window.isVisible() && !preview ? hideWorkspace() : openQuick());
   handle('quick:ready', () => { if (preview) window.showInactive(); });
   handle('quick:toggle', () => {
     if (normalBounds) showWindow();
     else openQuick();
   });
-  handle('quick:hide', () => { if (normalBounds) window.close(); });
+  handle('quick:hide', manual => hideWorkspace(manual ? 'manual' : ''));
   handle('journal:list', () => journal.list());
   handle('journal:clear', async () => { await journal.clear(); return journal.list(); });
   handle('connections:check', async () => {
@@ -417,7 +456,7 @@ app.whenReady().then(async () => {
       return { turnId: result.turn?.id || null };
     });
   });
-  handle('voice:transcribe', bytes => track('voice', () => transcribe(new Uint8Array(bytes), settings.asr, settings.asrModel)));
+  handle('voice:transcribe', bytes => track('voice', () => runtime.run('asr', settings.asr, () => transcribe(new Uint8Array(bytes), settings.asr, settings.asrModel))));
   handle('task:run', async (text, imageBytes) => {
     if (typeof text !== 'string' || text.length > 50000) throw new Error('内容超过 50000 字符，请缩短后发送。');
     let imageUrl;
@@ -435,7 +474,7 @@ app.whenReady().then(async () => {
     localAbort = new AbortController();
     const signal = localAbort.signal;
     try {
-      return await track(imageUrl ? 'vision' : 'local', () => complete(settings, text, signal, imageUrl), signal);
+      return await track(imageUrl ? 'vision' : 'local', () => runtime.run('llm', settings.llm, () => complete(settings, text, signal, imageUrl), signal), signal);
     } catch (error) {
       if (signal.aborted) return { cancelled: true };
       throw error;
@@ -446,4 +485,4 @@ app.whenReady().then(async () => {
   handle('url:docs', () => shell.openExternal('https://github.com/tyui99/relayfield'));
 });
 app.on('activate', showWindow);
-app.on('before-quit', () => { quitting = true; clearInterval(edgeTimer); waitAbort?.abort(); localAbort?.abort(); codex?.close(); browser?.close().catch(() => {}); globalShortcut.unregisterAll(); });
+app.on('before-quit', () => { quitting = true; runtime.stop(); clearInterval(edgeTimer); waitAbort?.abort(); localAbort?.abort(); codex?.close(); browser?.close().catch(() => {}); globalShortcut.unregisterAll(); });

@@ -7,7 +7,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.cjs",
-    "package:mac": "electron-builder --mac dir",
+    "package:mac": "mkdir -p dist && swiftc src/Assist.swift -o dist/RelayAssist && electron-builder --mac dir",
     "package:linux": "electron-builder --linux dir"
   },
   "devDependencies": {
@@ -33,7 +33,13 @@
       "icon": "assets/icon.png",
       "extendInfo": {
         "NSMicrophoneUsageDescription": "Record speech when you choose the microphone."
-      }
+      },
+      "extraResources": [
+        {
+          "from": "dist/RelayAssist",
+          "to": "RelayAssist"
+        }
+      ]
     },
     "linux": {
       "category": "Utility",

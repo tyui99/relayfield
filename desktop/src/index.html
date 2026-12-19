@@ -25,12 +25,12 @@
  </aside>
  <main class="workspace">
   <header class="topbar"><span id="section-title">工作台</span>
-    <button id="target" class="text-btn">定位窗口</button><div><button id="quick-toggle" class="text-btn">小窗</button><span class="key" id="shortcut-label">⌘ ⇧ J</span></div></header>
+    <button id="target" class="text-btn">定位窗口</button><div><button id="hide-app" class="text-btn">隐藏</button><button id="quick-toggle" class="text-btn">小窗</button><span class="key" id="shortcut-label">⌘ ⇧ J</span></div></header>
   <canvas id="map" width="560" height="300" hidden></canvas>
   <dialog id="windows"><h2>选择当前任务的参考窗口</h2>
    <p>悬停预览位置，点击绑定。仅在本次运行中有效。</p>
    <div id="window-list"></div>
-   <button class="secondary" id="unbind">解除绑定</button>
+   <label><input type="checkbox" id="auto-offer"> 收起时为此窗口提示当前标签的灰色指令（本次会话）</label><button class="secondary" id="unbind">解除绑定</button>
    <button class="text-btn" id="close-windows">关闭</button>
   </dialog>
   <div id="notification" class="notification" aria-live="polite" hidden></div>
@@ -43,7 +43,7 @@
     <div id="tabs"></div>
     <button id="new-task" aria-label="新任务">＋</button>
     <button id="manage-task">管理</button>
-    <button id="memory">记忆</button>
+    <button id="arm" hidden>建议 ⇥</button><button id="memory">记忆</button>
    </div>
    <dialog id="task-editor">
     <form id="task-form">
@@ -97,7 +97,7 @@
      <div class="actions"><button type="button" id="dismiss" class="secondary">取消</button><button class="primary">保存</button></div>
     </form>
    </dialog>
-   <div id="local-result" class="result" hidden><div class="section-label"><h2>模型结果 <small id="result-metrics"></small></h2><button id="reuse" class="text-btn">插入输入框</button><button id="to-target" class="text-btn" hidden>复制并切换窗口</button><button id="copy-local" class="text-btn">复制</button></div><pre id="local-answer"></pre></div>
+   <div id="local-result" class="result" hidden><div class="section-label"><h2>模型结果 <small id="result-metrics"></small></h2><button id="reuse" class="text-btn">插入输入框</button><button id="insert-target" class="text-btn" hidden>填入窗口</button><button id="to-target" class="text-btn" hidden>复制并切换窗口</button><button id="copy-local" class="text-btn">复制</button></div><pre id="local-answer"></pre></div>
    <div class="utilities"><button id="copy-input">复制原文</button><button id="quick-relay">转到交接页 ↗</button><button id="services">服务状态</button></div>
   </section>
   <section id="handoff" class="view">

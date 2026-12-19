@@ -9,6 +9,7 @@ function labelWindow(item) {
 function refreshTarget() {
   target.textContent = currentTask.window ? labelWindow(currentTask.window) : '定位窗口';
   target.title = target.textContent;
+  byId('arm').hidden = byId('insert-target').hidden = !currentTask.window;
   byId('to-target').hidden = !currentTask.window;
   hideMap();
 }
@@ -71,12 +72,14 @@ target.onclick = () => run(target, async () => {
     };
     list.append(row);
   }
+  byId('auto-offer').checked = Boolean(currentTask.autoOffer);
   picker.showModal();
 });
 byId('unbind').onclick = () => { delete currentTask.window; picker.close(); };
 byId('close-windows').onclick = () => picker.close();
 picker.onclose = () => {
   document.querySelector('.topbar').after(map);
+  currentTask.autoOffer = Boolean(currentTask.window && byId('auto-offer').checked);
   refreshTarget();
 };
 const memoryUrl = byId('memory-url');
@@ -130,4 +133,27 @@ byId('to-target').onclick = event => run(event.currentTarget, async () => {
   await navigator.clipboard.writeText(byId('local-answer').textContent);
   check(await api.focusTarget(bound.id, bound.pid));
   notify('已复制，请在目标窗口粘贴。');
+});
+
+function offer(button, immediate) {
+  const bound = currentTask.window;
+  if (!bound) return;
+  const memory = notes.find(note => note.origin === bound.app);
+  const text = immediate ? byId('local-answer').textContent : currentTask.hint || memory?.text;
+  if (!text) return notify('在「管理」里设置灰色提示，或添加来源为 ' + bound.app + ' 的记忆。');
+  if (!immediate && !confirm('在 ' + labelWindow(bound) + ' 的空白输入框提示以下内容？按 Tab 将填入全文。\n\n' + text)) return;
+  return run(button, async () => {
+    const inserted = check(await api.insertTarget(bound.id, bound.pid, text, immediate));
+    notify(inserted ? '已填入目标输入框' : '建议已取消');
+  });
+}
+byId('arm').onclick = event => offer(event.currentTarget, false);
+byId('insert-target').onclick = event => offer(event.currentTarget, true);
+
+api.onActivity(event => {
+  if (event.type !== 'hide' || event.value !== 'manual' || busy()) return;
+  const bound = currentTask.window;
+  if (currentTask.autoOffer && bound && currentTask.hint) {
+    api.insertTarget(bound.id, bound.pid, currentTask.hint, false);
+  }
 });
