@@ -1,8 +1,36 @@
+<div align="center">
+
+<img src="desktop/assets/icon.png" width="76" alt="Adaptive Desktop icon">
+
 # Adaptive Desktop
 
-A local-first desktop assistant for macOS and Linux. Type or speak a task, use a local model, or hand off selected Codex artifacts to a specific ChatGPT conversation and return feedback to the original Codex thread.
+**A local-first desktop assistant for macOS and Linux.**
 
-![Desktop workspace](docs/images/workspace.png)
+Speak or type a task, connect a local model, and bring Codex and ChatGPT into the same workflow.
+
+[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-245c4a?style=flat-square)](LICENSE)
+[![macOS](https://img.shields.io/badge/macOS-Apple_Silicon-3b5048?style=flat-square&logo=apple&logoColor=white)](#quick-start)
+[![Linux](https://img.shields.io/badge/Linux-ARM64-3b5048?style=flat-square&logo=linux&logoColor=white)](#quick-start)
+[![Preview](https://img.shields.io/badge/status-research_preview-8a9b84?style=flat-square)](docs/verification.md)
+
+[Quick start](#quick-start) · [Workflow](#codex--chatgpt) · [Verification](docs/verification.md) · [中文](README.zh-CN.md)
+
+<img src="docs/images/hero.webp" alt="Adaptive Desktop research preview with the actual Mac interface" width="100%">
+
+</div>
+
+## What you can do
+
+| Capability | Current version |
+| --- | --- |
+| **Voice or text** | Record a short utterance with a local ASR endpoint, edit the transcript, and send a task to a local model. |
+| **Cross-chat workflows** | Choose a Codex thread and artifacts, send them to a specific ChatGPT chat, and review its reply before returning a prompt. |
+| **Menu bar / tray** | Launch the workspace with a global shortcut and keep it available from the system tray. |
+| **Native state observation** | Read selected window controls via macOS Accessibility and Linux AT-SPI. |
+| **Adaptive computation** | Experiment with task progress, state revisits and local/remote model selection using the Python research core. |
+
+<img src="docs/images/handoff.png" alt="Actual Codex and ChatGPT handoff interface" width="100%">
+
 
 ## Quick start
 
@@ -33,7 +61,14 @@ The ChatGPT page adapter is experimental and may need an update when the website
 
 The initial release validates the browser handoff using an isolated synthetic page, and validates read access through the actual Codex App Server. A live authenticated ChatGPT handoff and real Codex return turn require your selection and authorization and have not been exercised in the release test.
 
-![Cross-session workflow](docs/images/handoff.png)
+```mermaid
+flowchart LR
+    A["Codex thread"] --> B["Select artifacts"]
+    B --> C["ChatGPT conversation"]
+    C --> D["Wait for new reply"]
+    D --> E["Review follow-up prompt"]
+    E --> A
+```
 
 ## Project layout
 
@@ -44,7 +79,7 @@ tests/              Core checks and isolated native fixtures
 docs/               UI screenshots and verification
 ```
 
-## Research goals
+## Research direction
 
 Measure task success, invalid and repeated actions, remote model invocations, end-to-end latency, and quality-cost trade-offs using held-out tasks. Optimize task progress and adaptive specialist use. Keep the observations provided to a decision policy separate from external benchmark scoring.
 
@@ -64,7 +99,7 @@ authorized platform execution + feedback
 
 The Python core currently handles observation, progress and exact selection. Authorized execution and adaptive model routing are integration targets.
 
-## References
+## Related open-source projects
 
 - [BrowserGym](https://github.com/ServiceNow/BrowserGym) — visible observations, action feedback and independent task validation.
 - [WorkArena](https://github.com/ServiceNow/WorkArena) — enterprise workflow evaluation.
@@ -93,3 +128,7 @@ python -m adaptive_desktop --pid 1234 --title "Exact window title"
 The adapter returns named enabled controls and checkbox/radio state. Pass `--goal` for the limited explicit checkbox selection parser. The command reads only the specified window and does not capture images or execute clicks. Title mismatch is rejected. Output can contain window labels, so keep it local unless you intend to share it. The GTK test uses an isolated Xvfb session, not a Wayland desktop.
 
 For unpacked Linux distribution, the operating system must support the Electron Chromium sandbox. Install the helper with the expected ownership and permissions using the distribution's packaging process (or use its supported user-namespace sandbox). Do not disable the sandbox in production.
+
+## License
+
+[Apache 2.0](LICENSE). Contributions, reproduction notes and bug reports are welcome.

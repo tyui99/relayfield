@@ -1,0 +1,77 @@
+<div align="center">
+
+<img src="desktop/assets/icon.png" width="76" alt="Adaptive Desktop">
+
+# Adaptive Desktop
+
+**面向 macOS 和 Linux 的本地优先桌面协作助手。**
+
+用文字或语音发出任务，连接本地模型，并在 Codex 与 ChatGPT 之间完成文件和任务交接。
+
+[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-245c4a?style=flat-square)](LICENSE)
+[![macOS](https://img.shields.io/badge/macOS-Apple_Silicon-3b5048?style=flat-square&logo=apple&logoColor=white)](#快速开始)
+[![Linux](https://img.shields.io/badge/Linux-ARM64-3b5048?style=flat-square&logo=linux&logoColor=white)](#快速开始)
+[![Preview](https://img.shields.io/badge/status-research_preview-8a9b84?style=flat-square)](docs/verification.md)
+
+[快速开始](#快速开始) · [协作流程](#codex-与-chatgpt-协作) · [验证记录](docs/verification.md) · [English](README.md)
+
+<img src="docs/images/hero.webp" width="100%" alt="Adaptive Desktop macOS 实际应用">
+
+</div>
+
+## 当前能力
+
+- **文字和语音输入** — 接入本地语音识别与 OpenAI 兼容模型服务。
+- **跨会话交接** — 从 Codex 选择输出文件，在指定 ChatGPT 会话中审查，等待回复并返回提示词。
+- **桌面入口** — 菜单栏或系统托盘图标，以及全局快捷键。
+- **窗口状态观察** — macOS Accessibility 和 Linux AT-SPI 的只读窗口控件观察。
+- **研究核心** — 任务进展判断、状态循环检测和自适应计算实验。
+
+## 快速开始
+
+准备 Node.js 22 或更新版本。跨会话交接还需要 Google Chrome 和已经登录的 Codex CLI。
+
+```sh
+cd desktop
+npm ci
+npm start
+```
+
+在设置中配置本地语音识别、语言模型的 API 地址。当前支持兼容 OpenAI API 的本地回环服务。
+
+可用 Command/Ctrl + Shift + Space 唤醒工作台。关闭窗口后仍可通过托盘打开，退出应用请使用 Quit。
+
+Apple Silicon 构建命令为 `npm run package:mac`，Linux 构建命令为 `npm run package:linux`。当前为开发者预览版，尚未提供签名安装包。
+
+## Codex 与 ChatGPT 协作
+
+<img src="docs/images/handoff.png" width="100%" alt="跨会话交接界面">
+
+1. 读取 Codex 会话列表，选择需要继续的线程。
+2. 查看线程输出并选择本次需要审查的附件。
+3. 打开指定 ChatGPT 会话，在独立浏览器中完成登录和确认发送。
+4. 等待新回复，检查并编辑后续提示词，确认返回原 Codex 线程。
+
+通过官方 Codex App Server 连接本地 CLI。ChatGPT 网页适配使用浏览器中的正常附件控件，网页更新可能影响兼容性。提交和回传需要确认，运行中的 Codex 线程会被拒绝。
+
+## 研究方向
+
+结合持续多模态观察、状态驱动的任务进展判断、视觉上下文压缩与自适应专家调用，探索低成本和可靠的桌面 Agent。
+
+当前重点是使用公开 GUI benchmark 验证任务成功率、无效操作数、模型调用次数和端到端耗时。减少大模型调用 70%、提速 2 倍且维持任务质量是研究目标，仍待充分验证。
+
+## 验证状态
+
+macOS 原生窗口、真实本地模型、合成语音流到实际 ASR、Codex 会话读取，以及隔离浏览器中的附件交接已验证。Linux ARM64 已完成应用窗口启动和 AT-SPI 状态观察。实际 ChatGPT 账户完整交接、物理麦克风、Linux 托盘及 Wayland 控制需要继续实测。
+
+详见 [验证记录](docs/verification.md)。
+
+## 相关项目
+
+[BrowserGym](https://github.com/ServiceNow/BrowserGym) · [MiniWoB++](https://github.com/Farama-Foundation/miniwob-plusplus) · [SGLang-Omni](https://github.com/sgl-project/sglang-omni) · [dmlx](https://github.com/zouyee/dmlx) · [Freefall](https://github.com/walidboulanouar/freefall)
+
+这些独立项目为评测、推理和桌面交互提供了参考。
+
+## 开源协议
+
+[Apache 2.0](LICENSE)。欢迎贡献代码、复现实验和反馈问题。
