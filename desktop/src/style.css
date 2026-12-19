@@ -168,3 +168,18 @@ dialog .actions { justify-content:flex-end; }
 #suggestions kbd { font-size: 11px; border-radius: 4px; background: #ffffff12; padding: 2px 6px; }
 #suggestions kbd:empty { display: none; }
 .composer-bar, .composer-tools { flex-wrap: wrap; }
+#remember { width:auto; accent-color:var(--accent); }
+#quick-toggle { -webkit-app-region:no-drag; }
+.compact .sidebar, .compact .intro, .compact .footer, .compact .tools,
+.compact .utilities, .compact .composer-shortcut { display:none; }
+.compact .workspace { margin:0; }
+.compact .topbar { height:42px; padding:0 14px 0 84px; }
+.compact #home { padding:10px; }
+.compact .composer { padding:10px; border-radius:14px; }
+.compact .composer textarea { min-height:60px; height:70px; font-size:14px; }
+.compact #suggestions { max-height:145px; }
+.compact .notification { margin:5px 10px 0; padding:6px; }
+.compact .icon-btn { padding:7px; }
+.compact .primary { padding:7px 10px; }
+.preview .workspace { display:none; }
+.preview .app::before { content:'Relayfield  ·  点击输入，Tab 选用指令'; margin:auto; color:var(--accent); }

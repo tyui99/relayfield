@@ -46,6 +46,8 @@ npm ci
 npm start
 ```
 
+Open quick input with Ctrl/Command + Shift + J. Enable right-edge wake in the tray and hide the window. Hover near the middle of the right edge, then click to focus. Local ranking remembers up to 12 recently chosen command names. Clear or disable it in Settings.
+
 Paste text or finish dictating to see editing suggestions. Type `/` for saved instructions and clipboard actions, or `@` for a file picker. Use ↑/↓ to select, Tab to accept and Esc to dismiss. UTF-8 text files up to 48,000 bytes are inserted into the draft. File handoffs require a separate confirmation.
 
 The app provides a system-tray/menu-bar icon, a main window, and the global shortcut Ctrl/Command + Shift + Space. Close the window to keep the tray available; use Quit to exit.

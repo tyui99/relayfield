@@ -14,6 +14,7 @@ function notify(message, error = false) {
   byId('footer-state').textContent = message.slice(0, 80);
 }
 function navigate(view) {
+  if (view !== 'home' && document.body.classList.contains('compact')) api.toggleQuick();
   for (const section of document.querySelectorAll('.view')) section.classList.toggle('active', section.id === view);
   for (const button of document.querySelectorAll('.nav')) button.classList.toggle('selected', button.dataset.view === view);
   byId('section-title').textContent = { home: '工作台', handoff: '跨会话交接', activity: '任务记录', settings: '设置' }[view];
@@ -50,7 +51,7 @@ const composer = document.querySelector('.composer');
 const wave = document.querySelector('.wave');
 for (let i = 0; i < 45; i++) wave.append(document.createElement('i'));
 if (!navigator.platform.includes('Mac')) {
-  byId('shortcut-label').textContent = 'Ctrl ⇧ Space';
+  byId('shortcut-label').textContent = 'Ctrl ⇧ J';
   document.querySelector('.composer-shortcut').textContent = 'Ctrl Enter';
 }
 
@@ -149,6 +150,7 @@ byId('dismiss').onclick = () => editor.close();
 for (const button of document.querySelectorAll('[data-action]')) {
   button.onclick = () => {
     if (!input.value.trim() && !visualFile) return notify('先输入内容或选择图片，再使用快捷操作。');
+    rememberAction(button.textContent);
     execute(button.dataset.action);
   };
 }
@@ -160,7 +162,7 @@ function displayActions(actions) {
     const use = document.createElement('button');
     use.textContent = action.name;
     use.title = action.prompt;
-    use.onclick = () => execute(action.prompt);
+    use.onclick = () => { rememberAction(action.name); execute(action.prompt); };
     const remove = document.createElement('button');
     remove.textContent = '×';
     remove.setAttribute('aria-label', '删除' + action.name);

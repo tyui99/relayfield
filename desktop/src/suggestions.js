@@ -21,6 +21,7 @@ async function acceptChoice(index) {
   dismissMenu();
   try {
     await choice.apply();
+    if (choice.remember) rememberAction(choice.name);
   } catch (error) {
     notify(error.message, true);
   }
@@ -37,7 +38,9 @@ function highlight(index) {
 
 function showChoices(items, query) {
   dismissMenu();
+  const history = recentActions();
   choices = items.filter(item => item.name.toLowerCase().includes(query.toLowerCase()));
+  choices.sort((a, b) => history.lastIndexOf(b.name) - history.lastIndexOf(a.name));
   if (!choices.length) return;
   choices.forEach((choice, i) => {
     const row = document.createElement('button');
@@ -76,7 +79,7 @@ function commandsMenu(query) {
     name:button.textContent, prompt:button.dataset.action
   })).concat(readActions());
   const items = commands.map(({name, prompt}) => ({
-    name, detail:prompt, apply:() => insertText(prompt + '\n')
+    name, remember:true, detail:prompt, apply:() => insertText(prompt + '\n')
   }));
   items.push(
     {name:'粘贴', detail:'插入剪贴板文字', apply:async () => {
@@ -102,7 +105,7 @@ function suggestEdits() {
   const original = input.value;
   if (!original.trim()) return;
   const edits = Array.from(document.querySelectorAll('[data-action]'), button => ({
-    name: button.textContent,
+    name: button.textContent, remember:true,
     detail: '添加到草稿开头',
     apply: () => {
       if (input.value !== original) return;
@@ -162,6 +165,55 @@ input.addEventListener('keydown', event => {
     event.preventDefault();
     highlight(cursor + (event.key === 'ArrowDown' ? 1 : -1));
   } else if (event.key !== 'Backspace' && event.key.length !== 1) {
+    if (event.key === 'Escape') event.preventDefault();
     dismissMenu();
   }
+});
+
+const remember = byId('remember');
+remember.checked = localStorage.getItem('remember') !== 'off';
+function recentActions() {
+  return remember.checked ? JSON.parse(localStorage.getItem('recentActions') || '[]') : [];
+}
+function rememberAction(name) {
+  if (!remember.checked) return;
+  const recent = recentActions().filter(item => item !== name);
+  localStorage.setItem('recentActions', JSON.stringify([...recent, name].slice(-12)));
+}
+remember.onchange = () => {
+  localStorage.setItem('remember', remember.checked ? 'on' : 'off');
+  if (!remember.checked) localStorage.removeItem('recentActions');
+};
+byId('forget').onclick = () => {
+  localStorage.removeItem('recentActions');
+  notify('已清除指令使用记忆');
+};
+byId('quick-toggle').onclick = () => api.toggleQuick();
+api.onActivity(event => {
+  if (event.type === 'compact') {
+    document.body.classList.toggle('compact', Boolean(event.value));
+    document.body.classList.toggle('preview', event.value === 'preview');
+    byId('quick-toggle').textContent = event.value ? '展开' : '小窗';
+    if (event.value) {
+      navigate('home');
+      byId('section-title').textContent = 'Relayfield';
+      if (event.value === 'preview') requestAnimationFrame(() => requestAnimationFrame(() => api.quickReady()));
+    } else {
+      dismissMenu();
+      byId('section-title').textContent = document.querySelector('.nav.selected').lastChild.textContent;
+    }
+  }
+  if (event.type === 'quick-focus') {
+    document.body.classList.remove('preview');
+    input.focus();
+    if (input.value.trim()) suggestEdits();
+    else {
+      start = end = 0;
+      commandsMenu('');
+    }
+  }
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.isComposing || editor.open || !document.body.classList.contains('compact')) return;
+  if (!event.defaultPrevented && menu.hidden) api.hideQuick();
 });

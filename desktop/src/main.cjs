@@ -1,4 +1,4 @@
-const { clipboard, app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, session, shell, globalShortcut } = require('electron');
+const { screen, clipboard, app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, session, shell, globalShortcut } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { mkdirSync } = require('node:fs');
@@ -33,10 +33,70 @@ const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');
 function emit(type, value) {
   if (window && !window.isDestroyed()) window.webContents.send('activity', { id: ++eventSerial, type, value });
 }
+let normalBounds;
+let edgeTimer;
+let edgeSince = 0;
+let preview = false;
+
 function showWindow() {
   if (!window || window.isDestroyed()) createWindow();
+  if (normalBounds) {
+    preview = false;
+    window.setAlwaysOnTop(false);
+    window.setMinimumSize(920, 640);
+    window.setBounds(normalBounds);
+    normalBounds = null;
+    emit('compact', false);
+  }
   window.show();
   window.focus();
+}
+
+function openQuick(passive = false) {
+  if (!normalBounds) {
+    if (window.isFullScreen() || window.isMaximized()) return passive ? undefined : showWindow();
+    normalBounds = window.getBounds();
+    window.setAlwaysOnTop(true);
+
+  }
+  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  const width = Math.min(passive ? 310 : 472, area.width);
+  const height = Math.min(passive ? 96 : 440, area.height);
+  window.setMinimumSize(280, 80);
+  window.setBounds({ width, height, x: area.x + area.width - width,
+    y: area.y + Math.round((area.height - height) / 2) });
+  if (!passive) window.setMinimumSize(360, 300);
+  preview = passive;
+  emit('compact', passive ? 'preview' : true);
+  if (passive) return;
+  window.show();
+  window.focus();
+  emit('quick-focus', '');
+}
+
+function watchEdge(enabled) {
+  clearInterval(edgeTimer);
+  edgeSince = 0;
+  if (!enabled) return;
+  edgeTimer = setInterval(() => {
+    if (window.isDestroyed() || (window.isVisible() && !preview)) return;
+    const point = screen.getCursorScreenPoint();
+    if (preview) {
+      const box = window.getBounds();
+      if (point.x < box.x - 10 || point.x > box.x + box.width + 10 ||
+          point.y < box.y - 10 || point.y > box.y + box.height + 10) window.hide();
+      return;
+    }
+    const area = screen.getDisplayNearestPoint(point).workArea;
+    const nearEdge = point.x >= area.x + area.width - 4 && point.x < area.x + area.width &&
+      Math.abs(point.y - area.y - area.height / 2) < 42;
+    if (!nearEdge) edgeSince = 0;
+    else if (!edgeSince) edgeSince = Date.now();
+    else if (Date.now() - edgeSince >= 300) {
+      edgeSince = 0;
+      openQuick(true);
+    }
+  }, 100);
 }
 function createWindow() {
   window = new BrowserWindow({
@@ -54,6 +114,12 @@ function createWindow() {
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());
   window.on('ready-to-show', () => window.show());
+  window.on('focus', () => {
+    if (preview) {
+      openQuick();
+    }
+  });
+  window.on('hide', () => { preview = false; edgeSince = 0; });
   window.on('close', event => { if (!quitting) { event.preventDefault(); emit('hide', ''); window.hide(); } });
 }
 async function codexClient() {
@@ -129,7 +195,21 @@ app.whenReady().then(async () => {
   if (process.platform === 'darwin') icon.setTemplateImage(true);
   tray = new Tray(icon);
   tray.setToolTip('Relayfield');
+  const edgeFile = path.join(dataPath, 'edge-enabled');
+  const edgeEnabled = await fs.access(edgeFile).then(() => true, () => false);
+  watchEdge(edgeEnabled);
   tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Quick input', click: () => openQuick() },
+    { label: '右侧边缘唤醒', type: 'checkbox', checked: edgeEnabled, click: async item => {
+      try {
+        if (item.checked) await fs.writeFile(edgeFile, '1');
+        else await fs.rm(edgeFile, { force: true });
+        watchEdge(item.checked);
+      } catch {
+        item.checked = !item.checked;
+        dialog.showErrorBox('Relayfield', '无法保存边缘唤醒设置');
+      }
+    }},
     { label: 'Open Relayfield', click: showWindow },
     { label: 'Stop waiting for ChatGPT', click: () => waitAbort?.abort() },
     { label: 'Stop waiting for local model', click: () => localAbort?.abort() },
@@ -140,6 +220,13 @@ app.whenReady().then(async () => {
   globalShortcut.register('CommandOrControl+Shift+Space', showWindow);
 
   handle('clipboard:paste', () => clipboard.readText());
+  globalShortcut.register('CommandOrControl+Shift+J', () => openQuick());
+  handle('quick:ready', () => { if (preview) window.showInactive(); });
+  handle('quick:toggle', () => {
+    if (normalBounds) showWindow();
+    else openQuick();
+  });
+  handle('quick:hide', () => { if (normalBounds) window.close(); });
   handle('journal:list', () => journal.list());
   handle('journal:clear', async () => { await journal.clear(); return journal.list(); });
   handle('connections:check', async () => {
@@ -290,4 +377,4 @@ app.whenReady().then(async () => {
   handle('url:docs', () => shell.openExternal('https://github.com/tyui99/relayfield'));
 });
 app.on('activate', showWindow);
-app.on('before-quit', () => { quitting = true; waitAbort?.abort(); localAbort?.abort(); codex?.close(); browser?.close().catch(() => {}); globalShortcut.unregisterAll(); });
+app.on('before-quit', () => { quitting = true; clearInterval(edgeTimer); waitAbort?.abort(); localAbort?.abort(); codex?.close(); browser?.close().catch(() => {}); globalShortcut.unregisterAll(); });

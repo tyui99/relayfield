@@ -24,7 +24,7 @@
   </div>
  </aside>
  <main class="workspace">
-  <header class="topbar"><span id="section-title">工作台</span><div><span class="key" id="shortcut-label">⌘ ⇧ Space</span></div></header>
+  <header class="topbar"><span id="section-title">工作台</span><div><button id="quick-toggle" class="text-btn">小窗</button><span class="key" id="shortcut-label">⌘ ⇧ J</span></div></header>
   <div id="notification" class="notification" aria-live="polite" hidden></div>
   <section id="home" class="view active">
    <div class="intro">
@@ -90,6 +90,10 @@
    <div class="heading"><h1>设置</h1><p>模型服务和 Codex 通道可独立配置。</p></div>
    <div class="system-strip"><div><span class="small-label">本地模型</span><b id="llm-status">待检测</b><small id="llm-detail">OpenAI-compatible</small></div><div><span class="small-label">语音服务</span><b id="asr-status">待检测</b><small id="asr-detail">Local ASR</small></div><div><span class="small-label">Codex</span><b id="codex-status">待连接</b><small>App Server</small></div><button id="check-services" class="secondary">检测 ↻</button></div>
    <div class="panel settings-panel">
+    <h2>快捷输入</h2>
+    <p>在托盘菜单开启「右侧边缘唤醒」，收起窗口后，将鼠标停在屏幕右侧中间。点击小窗后按 Tab 接受建议。</p>
+    <label><input type="checkbox" id="remember"> 按近期使用顺序推荐指令</label>
+    <button class="text-btn" id="forget">清除使用记忆</button>
     <h2>语音识别</h2><label for="asr">本地 ASR API 地址</label><input id="asr"><label for="asrModel">ASR 模型</label><input id="asrModel">
     <p class="hint">兼容 OpenAI audio/transcriptions 接口。录音仅发送至本地回环地址。</p>
     <h2>本地语言模型</h2><label for="llm">API 地址</label><input id="llm"><label for="llmModel">模型名称</label><input id="llmModel" placeholder="本地服务公布的模型 ID">
