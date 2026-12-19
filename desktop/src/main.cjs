@@ -164,14 +164,14 @@ async function confirm(title, detail, action) {
   });
   return choice.response === 1;
 }
-async function chatPage(target) {
+async function chatPage(target, separate = false) {
   if (!browser || !browser.pages().length) {
     browser = await chromium.launchPersistentContext(path.join(app.getPath('userData'), 'chat-browser'), {
       channel: 'chrome', headless: false, viewport: { width: 1180, height: 800 }
     });
     browser.on('close', () => { browser = null; handoff = null; });
   }
-  const page = browser.pages()[0];
+  const page = separate ? await browser.newPage() : browser.pages()[0];
   await page.goto(target, { waitUntil: 'domcontentloaded' });
   await page.bringToFront();
   return page;
@@ -224,6 +224,41 @@ app.whenReady().then(async () => {
   tray.on('click', showWindow);
   globalShortcut.register('CommandOrControl+Shift+Space', showWindow);
 
+  handle('windows:list', async () => {
+    if (process.platform !== 'darwin') throw new Error('窗口定位目前支持 macOS');
+    const execute = require('node:util').promisify(require('node:child_process').execFile);
+    const script = await fs.readFile(path.join(__dirname, 'windows.jxa'), 'utf8');
+    const { stdout } = await execute('/usr/bin/osascript', ['-l', 'JavaScript', '-e', script], {timeout:3000});
+    return {
+      displays: screen.getAllDisplays().map(display => display.bounds),
+      windows: JSON.parse(stdout).filter(item => item.pid !== process.pid)
+    };
+  });
+  let memoryChat;
+  let asking = false;
+  handle('memory:open', async url => {
+    if (asking || handoffBusy) throw new Error('请等待当前会话操作结束');
+    const target = conversationUrl(url);
+    memoryChat = null;
+    asking = true;
+    try {
+      const page = await chatPage(target, true);
+      memoryChat = new ChatHandoff(page, target);
+      return target;
+    } finally { asking = false; }
+  });
+  handle('memory:ask', async (url, prompt) => {
+    const target = conversationUrl(url);
+    if (asking || handoffBusy || memoryChat?.target !== target || memoryChat.phase !== 'ready')
+      throw new Error('请先打开并核对目标会话');
+    if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 1500) throw new Error('请检查提问内容');
+    asking = true;
+    try {
+      if (!await confirm('向 ChatGPT 询问偏好', target + '\n\n' + prompt, '发送问题')) return null;
+      await memoryChat.send(prompt, []);
+      return await memoryChat.waitForReply();
+    } finally { asking = false; }
+  });
   handle('clipboard:paste', () => clipboard.readText());
   globalShortcut.register('CommandOrControl+Shift+J', () => openQuick());
   handle('quick:ready', () => { if (preview) window.showInactive(); });
@@ -271,7 +306,7 @@ app.whenReady().then(async () => {
       artifacts: threadArtifacts.map(({id,name})=>({id,name})) };
   });
   handle('chat:open', async url => {
-    if (handoffBusy) throw new Error('A handoff is running');
+    if (asking || handoffBusy) throw new Error('A handoff is running');
     reply = ''; returnThreadId = null;
     const target = conversationUrl(url);
     const page = await chatPage(target);
@@ -279,7 +314,7 @@ app.whenReady().then(async () => {
     return { target, ready: true };
   });
   handle('chat:send', async prompt => {
-    if (handoffBusy || !handoff || handoff.phase !== 'ready') throw new Error('Open the target conversation first');
+    if (asking || handoffBusy || !handoff || handoff.phase !== 'ready') throw new Error('Open the target conversation first');
     prompt = String(prompt).trim();
     if (!prompt || prompt.length > 100000) throw new Error('Provide a review prompt');
     if (!selectedThread) throw new Error('Select a Codex thread before sending');
@@ -326,7 +361,7 @@ app.whenReady().then(async () => {
   });
   handle('chat:stop', () => { waitAbort?.abort(); return true; });
   handle('chat:wait', async () => {
-    if (handoffBusy || !handoff || handoff.phase !== 'sent') throw new Error('No submitted handoff to resume');
+    if (asking || handoffBusy || !handoff || handoff.phase !== 'sent') throw new Error('No submitted handoff to resume');
     handoffBusy = true; waitAbort = new AbortController();
     try {
       return await track('wait', async () => {

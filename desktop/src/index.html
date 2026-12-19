@@ -24,7 +24,15 @@
   </div>
  </aside>
  <main class="workspace">
-  <header class="topbar"><span id="section-title">工作台</span><div><button id="quick-toggle" class="text-btn">小窗</button><span class="key" id="shortcut-label">⌘ ⇧ J</span></div></header>
+  <header class="topbar"><span id="section-title">工作台</span>
+    <button id="target" class="text-btn">定位窗口</button><div><button id="quick-toggle" class="text-btn">小窗</button><span class="key" id="shortcut-label">⌘ ⇧ J</span></div></header>
+  <canvas id="map" width="560" height="300" hidden></canvas>
+  <dialog id="windows"><h2>选择当前任务的参考窗口</h2>
+   <p>悬停预览位置，点击绑定。仅在本次运行中有效。</p>
+   <div id="window-list"></div>
+   <button class="secondary" id="unbind">解除绑定</button>
+   <button class="text-btn" id="close-windows">关闭</button>
+  </dialog>
   <div id="notification" class="notification" aria-live="polite" hidden></div>
   <section id="home" class="view active">
    <div class="intro">
@@ -51,6 +59,15 @@
     <p>选择项目的 AGENTS.md、CLAUDE.md、个人笔记，或已选 Codex 会话的最新回复。只保存你确认的摘录。</p>
     <input type="file" id="note-file" accept=".md,.txt" hidden>
     <div class="actions"><button id="pick-note" class="secondary">读取文件</button><button id="pick-codex" class="secondary">已选 Codex 回复</button></div>
+    <details id="chat-memory"><summary>向 ChatGPT 询问工作偏好</summary>
+     <input type="url" id="memory-url" placeholder="https://chatgpt.com/c/…">
+     <textarea rows="4" maxlength="1500" id="question">根据你能看到的历史和我明确表达过的偏好，整理适合本地助手的常用任务、输入习惯、默认配置和需要确认的动作。区分明确偏好与推测，排除隐私、身份和凭据。最后给出一段可编辑的个人助手提示词。</textarea>
+     <button id="open-memory" class="secondary">打开指定会话</button>
+     <button id="ask-memory" class="secondary" disabled>确认提问</button>
+     <p id="chat-info"></p>
+     <textarea id="memory-reply" rows="5" readonly hidden></textarea>
+     <button id="use-memory" class="text-btn" hidden>选取回复作为摘录</button>
+    </details>
     <label>来源<input id="origin" maxlength="80"></label>
     <label>摘录<textarea id="excerpt" rows="4" maxlength="4000"></textarea></label>
     <p id="note-info"></p>
@@ -133,4 +150,5 @@
 <script src="renderer.js"></script>
 <script src="suggestions.js"></script>
 <script src="tasks.js"></script>
+<script src="context.js"></script>
 </body></html>

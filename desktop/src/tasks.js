@@ -36,6 +36,7 @@ function switchTask(task) {
   currentTask.answer = byId('local-result').hidden ? '' : byId('local-answer').textContent;
   currentTask.metrics = byId('result-metrics').textContent;
   currentTask = task;
+  refreshTarget();
   dismissMenu();
   input.value = task.draft || '';
   byId('clear-visual').click();

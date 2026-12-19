@@ -1,0 +1,9 @@
+ObjC.import('CoreGraphics');
+function run() {
+  const windows = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(17, 0)));
+  return JSON.stringify(windows.filter(w => w.kCGWindowLayer === 0 &&
+    w.kCGWindowBounds.Width > 80 && w.kCGWindowBounds.Height > 60).map(w => ({
+    id: w.kCGWindowNumber, pid: w.kCGWindowOwnerPID, app: w.kCGWindowOwnerName,
+    title: w.kCGWindowName || '', bounds: w.kCGWindowBounds
+  })));
+}

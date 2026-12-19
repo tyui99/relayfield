@@ -46,6 +46,8 @@ npm ci
 npm start
 ```
 
+On macOS, choose a reference window from the title bar. Hover over its name to locate it on the display map. Only the current session keeps the binding. Memory can ask a selected ChatGPT conversation for preferences after you verify the prompt. This sends the question without attachments. Review the reply and save selected excerpts manually. This does not enumerate account memories.
+
 ## Task tabs and local memory
 
 Use + to open a draft and Ctrl+Tab to switch while typing. Manage lets you pin a name and an editable Tab hint. Drafts, images and results live in the current session. Quick input hides after 20 seconds of inactivity when idle.

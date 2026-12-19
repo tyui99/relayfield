@@ -12,6 +12,14 @@ const os = require('node:os');
     await page.waitForFunction(() => document.querySelector('#llm-status').textContent !== '待检测');
     await page.locator('#message').fill('把这段语音整理成会议纪要，列出需要跟进的事项。');
     await page.screenshot({ path: 'test-output/home.png' });
+    if (process.platform === 'darwin') {
+      await page.locator('#target').click();
+      await page.locator('#window-list button').first().click({timeout:5000});
+      await page.locator('#target').hover();
+      await page.locator('.workspace > #map').waitFor({timeout:4000});
+      await page.locator('#target').click();
+      await page.locator('#unbind').click();
+    }
     await page.locator('#message').fill('Summarize the following notes');
     await page.locator('#save-action').click();
     await page.locator('#action-name').fill('Brief');

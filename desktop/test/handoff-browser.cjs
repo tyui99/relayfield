@@ -40,5 +40,10 @@ test('browser attachment, send, delayed answer and relay', async () => {
     assert.equal(text,'Verify the regression and update the test.');
     assert.match(relayPrompt(text), /Verify the regression/);
     assert.equal(handoff.phase,'answered');
+    await page.reload();
+    const memory = new ChatHandoff(page, 'https://chatgpt.com/c/fixture');
+    await memory.send('Summarize my preferences', []);
+    assert.equal(await page.locator('#attachments').innerText(), '');
+    assert.match(await memory.waitForReply({timeout:10000}), /Verify the regression/);
   } finally { await browser.close(); }
 });

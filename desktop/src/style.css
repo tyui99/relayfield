@@ -194,3 +194,13 @@ dialog .actions { justify-content:flex-end; }
 #notes summary { cursor:pointer; }
 #notes pre { max-height:130px; }
 .compact #suggestions { max-height:110px; }
+#target { -webkit-app-region:no-drag; max-width:40%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#map { display:block; width:270px; max-width:100%; background:#151d26; border:1px solid #405364; border-radius:12px; margin:10px auto; }
+.workspace > #map { position:fixed; z-index:10; top:40px; left:50%; transform:translateX(-50%); pointer-events:none; }
+#window-list { overflow:auto; max-height:28vh; margin:12px 0; }
+#window-list button { display:block; width:100%; background:transparent; padding:9px; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#window-list button:hover, #window-list button:focus { background:#243c39; }
+#chat-memory { margin-top:14px; }
+#chat-memory summary { cursor:pointer; color:var(--accent); }
+#chat-memory input, #chat-memory textarea { margin:6px 0; }
+.compact .key { display:none; }
