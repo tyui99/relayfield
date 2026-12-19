@@ -15,7 +15,10 @@ const os = require('node:os');
     if (process.platform === 'darwin') {
       await page.locator('#target').click();
       await page.locator('#window-list button').first().click({timeout:5000});
+      const hint = instance.waitForEvent('window', {timeout:5000});
       await page.locator('#target').hover();
+      const overlay = await hint;
+      await overlay.locator('span').waitFor({timeout:4000});
       await page.locator('.workspace > #map').waitFor({timeout:4000});
       await page.locator('#target').click();
       await page.locator('#unbind').click();

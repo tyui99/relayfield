@@ -9,6 +9,7 @@ function labelWindow(item) {
 function refreshTarget() {
   target.textContent = currentTask.window ? labelWindow(currentTask.window) : '定位窗口';
   target.title = target.textContent;
+  byId('to-target').hidden = !currentTask.window;
   hideMap();
 }
 function hideMap() {
@@ -114,3 +115,19 @@ byId('use-memory').onclick = () => {
   const reply = byId('memory-reply');
   previewNote('ChatGPT · 工作偏好', reply.value.slice(reply.selectionStart, reply.selectionEnd) || reply.value);
 };
+
+target.addEventListener('mouseenter', () => {
+  const bound = currentTask.window;
+  if (!bound) return;
+  const suggestion = currentTask.hint || recentActions().at(-1) || '按快捷键打开小窗';
+  api.showHint(bound.id, bound.pid, currentTask.name + ' · ' + suggestion);
+});
+target.addEventListener('mouseleave', () => api.hideHint());
+
+byId('to-target').onclick = event => run(event.currentTarget, async () => {
+  const bound = currentTask.window;
+  if (!bound) return;
+  await navigator.clipboard.writeText(byId('local-answer').textContent);
+  check(await api.focusTarget(bound.id, bound.pid));
+  notify('已复制，请在目标窗口粘贴。');
+});

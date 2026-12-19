@@ -180,7 +180,14 @@ function handle(name, handler) {
   ipcMain.handle(name, async (event, ...args) => {
     if (event.sender !== window.webContents) throw new Error('Invalid sender');
     try { return { ok: true, data: await handler(...args) }; }
-    catch (error) { return { ok: false, error: error.message }; }
+    catch (error) {
+      if (error.message === 'fetch failed' && ['voice:transcribe', 'task:run'].includes(name)) {
+        const voice = name === 'voice:transcribe';
+        const endpoint = voice ? settings.asr : settings.llm;
+        return { ok:false, error: (voice ? '语音' : '模型') + '服务连接失败，请启动服务并在设置中检测 ' + endpoint };
+      }
+      return { ok: false, error: error.message };
+    }
   });
 }
 
@@ -224,7 +231,7 @@ app.whenReady().then(async () => {
   tray.on('click', showWindow);
   globalShortcut.register('CommandOrControl+Shift+Space', showWindow);
 
-  handle('windows:list', async () => {
+  async function windowList() {
     if (process.platform !== 'darwin') throw new Error('窗口定位目前支持 macOS');
     const execute = require('node:util').promisify(require('node:child_process').execFile);
     const script = await fs.readFile(path.join(__dirname, 'windows.jxa'), 'utf8');
@@ -233,7 +240,29 @@ app.whenReady().then(async () => {
       displays: screen.getAllDisplays().map(display => display.bounds),
       windows: JSON.parse(stdout).filter(item => item.pid !== process.pid)
     };
+  }
+  handle('windows:list', windowList);
+  handle('target:focus', async (id, pid) => {
+    const windows = (await windowList()).windows;
+    const match = windows.find(w => w.id === id && w.pid === pid);
+    if (!match) throw new Error('窗口已关闭或不可见，请重新选择');
+    if (windows.find(w => w.pid === pid).id !== id)
+      throw new Error('同一应用有多个窗口，请先将目标窗口置前');
+    const execute = require('node:util').promisify(require('node:child_process').execFile);
+    const code = "ObjC.import('AppKit'); $.NSRunningApplication.runningApplicationWithProcessIdentifier(" +
+      match.pid + ").activateWithOptions(2)";
+    if (normalBounds) window.hide();
+    await execute('/usr/bin/osascript', ['-l','JavaScript','-e',code], {timeout:3000});
+    const front = (await windowList()).windows[0];
+    if (front?.id !== id || front.pid !== pid) {
+      window.show();
+      throw new Error('请手动切换至选定窗口后粘贴');
+    }
+    return true;
   });
+  const { showHint, hideHint } = require('./hint.cjs')(window, windowList);
+  handle('hint:show', showHint);
+  handle('hint:hide', hideHint);
   let memoryChat;
   let asking = false;
   handle('memory:open', async url => {
