@@ -2,10 +2,12 @@ const { _electron: electron } = require('playwright-core');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
+const os = require('node:os');
 (async () => {
   const fixture = process.env.ADAPTIVE_TEST_WAV;
   if (!fixture) throw new Error('Set ADAPTIVE_TEST_WAV to a synthetic PCM WAV');
-  const instance = await electron.launch({ args: [path.join(__dirname,'..')] });
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'relayfield-voice-'));
+  const instance = await electron.launch({ args: [path.join(__dirname,'..'), '--user-data-dir=' + data] });
   try {
     const page = await instance.firstWindow();
     await page.getByRole('heading',{name:'今天，想推进什么？'}).waitFor();
@@ -33,5 +35,5 @@ const fs = require('node:fs');
     assert.match(answer,/blue|button/i);
     console.log('synthetic Web Audio stream to real ASR to composer passed:',answer);
     await page.evaluate(()=>window.fixtureAudio.close());
-  } finally { await instance.close(); }
+  } finally { await instance.close(); fs.rmSync(data, { recursive: true, force: true }); }
 })().catch(e=>{console.error(e.message);process.exitCode=1});

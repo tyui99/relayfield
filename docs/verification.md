@@ -5,8 +5,9 @@
 - Eight focused Node tests passed, including metadata-only persistence, interrupted task reload, clearing completed records, local endpoint discovery and abort.
 - Electron window smoke passed for the workspace, handoff, settings and activity views. The actual Codex App Server returned its thread list. Screenshots were captured before any private thread selection.
 - A real local Qwen3-VL-2B-Instruct (4-bit, MLX) answered a short arithmetic prompt. Its result showed measured completion time and was recorded in the task journal. A separate typed handoff request reached the handoff form.
+- Synthetic Web Audio was transcribed by a real local Qwen3-ASR-0.6B server and returned the expected phrase in the composer. No physical microphone was used.
 - Isolated Chrome integration passed for a synthetic attachment and new reply. Live ChatGPT upload and Codex return remain unverified.
-- Unsigned Apple Silicon app build and packed window launch passed, including connection to the actual local model service. Linux v0.2 deployment and physical microphone input have yet to be retested.
+- Unsigned Apple Silicon app build and packed window launch passed, including connection to the actual local model service. Linux v0.2 deployment and physical microphone input have yet to be verified.
 
 The local model cancellation check verifies the client-side request abort. Compute cancellation depends on the model server.
 
