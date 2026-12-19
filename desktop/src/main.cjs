@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, session, shell, globalShortcut } = require('electron');
+const { clipboard, app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, session, shell, globalShortcut } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { mkdirSync } = require('node:fs');
@@ -139,6 +139,7 @@ app.whenReady().then(async () => {
   tray.on('click', showWindow);
   globalShortcut.register('CommandOrControl+Shift+Space', showWindow);
 
+  handle('clipboard:paste', () => clipboard.readText());
   handle('journal:list', () => journal.list());
   handle('journal:clear', async () => { await journal.clear(); return journal.list(); });
   handle('connections:check', async () => {
@@ -262,6 +263,7 @@ app.whenReady().then(async () => {
   });
   handle('voice:transcribe', bytes => track('voice', () => transcribe(new Uint8Array(bytes), settings.asr, settings.asrModel)));
   handle('task:run', async (text, imageBytes) => {
+    if (typeof text !== 'string' || text.length > 50000) throw new Error('内容超过 50000 字符，请缩短后发送。');
     let imageUrl;
     if (imageBytes) {
       const bytes = Buffer.from(imageBytes);

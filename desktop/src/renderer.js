@@ -402,6 +402,10 @@ async function stopRecording() {
     if (!text) return notify('没有识别到语音，请重试。', true);
     byId('message').value += (byId('message').value ? '\n' : '') + text;
     notify('语音转录完成，可编辑后发送。');
+    if (byId('home').classList.contains('active')) {
+      input.focus();
+      suggestEdits();
+    }
   } catch(error) { notify(error.message, true); }
   finally { byId('mic').disabled = false; }
 }

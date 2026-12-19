@@ -46,6 +46,8 @@ npm ci
 npm start
 ```
 
+Paste text or finish dictating to see editing suggestions. Type `/` for saved instructions and clipboard actions, or `@` for a file picker. Use ↑/↓ to select, Tab to accept and Esc to dismiss. UTF-8 text files up to 48,000 bytes are inserted into the draft. File handoffs require a separate confirmation.
+
 The app provides a system-tray/menu-bar icon, a main window, and the global shortcut Ctrl/Command + Shift + Space. Close the window to keep the tray available; use Quit to exit.
 
 Build an unpacked app with `npm run package:mac` on macOS or `npm run package:linux` on Linux. Source builds are intended for development. This release does not include a signed installer.

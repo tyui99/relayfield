@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 const call = (name, ...args) => ipcRenderer.invoke(name, ...args);
 contextBridge.exposeInMainWorld('desktop', {
+  pasteText: () => call('clipboard:paste'),
   journal: () => call('journal:list'), clearJournal: () => call('journal:clear'),
   checkConnections: () => call('connections:check'), cancelTask: () => call('task:cancel'),
   settings: () => call('settings:get'), saveSettings: value => call('settings:save', value),

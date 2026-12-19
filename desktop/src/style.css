@@ -161,3 +161,10 @@ dialog label { display:block; margin:17px 0; }
 dialog input, dialog textarea { margin-top:7px; }
 dialog p { font-size:12px; }
 dialog .actions { justify-content:flex-end; }
+#suggestions { max-height: 194px; overflow: auto; background: #12191e; border-radius: 12px; padding: 5px; margin-bottom: 10px; }
+#suggestions button { display: flex; align-items: center; gap: 16px; width: 100%; padding: 10px 12px; border-radius: 8px; background: transparent; white-space: nowrap; text-align: left; }
+#suggestions small { flex: 1; color: #a5b2bf; overflow: hidden; text-overflow: ellipsis; }
+#suggestions .current, #suggestions button:hover { background: #233c39; color: #aff3d7; }
+#suggestions kbd { font-size: 11px; border-radius: 4px; background: #ffffff12; padding: 2px 6px; }
+#suggestions kbd:empty { display: none; }
+.composer-bar, .composer-tools { flex-wrap: wrap; }

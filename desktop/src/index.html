@@ -33,8 +33,10 @@
    </div>
    <div class="composer">
     <label class="sr" for="message">任务描述</label>
-    <div id="visual-selection" class="visual-selection" hidden><img id="visual-preview" alt="所选图片预览"><div><b id="visual-name"></b><small>仅提交至配置的本地模型</small></div><button id="clear-visual" class="text-btn" aria-label="移除图片">移除</button></div><textarea id="message" autofocus placeholder="说一句话，粘贴文字或拖入截图…" rows="4"></textarea>
-    <div class="composer-bar"><div class="composer-tools"><button id="mic" class="icon-btn" title="录音" aria-label="录音"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg><span id="mic-label">语音输入</span></button><button id="attach-visual" class="icon-btn"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg>图片</button><input id="visual-file" type="file" accept="image/png,image/jpeg" hidden><span class="composer-shortcut">⌘ Enter</span></div><div class="composer-tools"><button id="cancel-local" class="secondary" hidden>停止等待</button><button id="send" class="primary">发送 <span>↑</span></button></div></div>
+    <div id="visual-selection" class="visual-selection" hidden><img id="visual-preview" alt="所选图片预览"><div><b id="visual-name"></b><small>仅提交至配置的本地模型</small></div><button id="clear-visual" class="text-btn" aria-label="移除图片">移除</button></div><textarea id="message" autofocus placeholder="输入文字或粘贴截图，按 / 选指令，@ 引用文件…" rows="4"></textarea>
+    <div id="suggestions" aria-label="输入建议" hidden></div>
+    <input id="text-file" type="file" accept=".txt,.md,.csv,.json,.py,.js,.ts" hidden>
+    <div class="composer-bar"><div class="composer-tools"><button id="mic" class="icon-btn" title="录音" aria-label="录音"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg><span id="mic-label">语音输入</span></button><button id="attach-visual" class="icon-btn"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg>图片</button><input id="visual-file" type="file" accept="image/png,image/jpeg" hidden><button id="mention" class="icon-btn">@ 文件</button><span class="composer-shortcut">⌘ Enter</span></div><div class="composer-tools"><button id="cancel-local" class="secondary" hidden>停止等待</button><button id="send" class="primary">发送 <span>↑</span></button></div></div>
    </div>
    <div class="tools">
     <button data-action="润色下面的内容，保留原意，只输出改写结果。">润色</button>
@@ -99,4 +101,5 @@
  </main>
 </div>
 <script src="renderer.js"></script>
+<script src="suggestions.js"></script>
 </body></html>
