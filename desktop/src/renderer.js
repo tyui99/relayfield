@@ -161,6 +161,10 @@ async function waitOn(button, submit) {
     else if (result.submitted) {
       byId('wait-chat').disabled = false;
       byId('chat-status').textContent = '已暂停等待';
+    } else if (result.reopen) {
+      opened = false;
+      byId('chat-status').textContent = '已停止，请检查浏览器草稿并重新打开';
+      byId('send-chat').disabled = true;
     } else byId('send-chat').disabled = !opened;
   } catch(error) {
     notify(error.message, true);

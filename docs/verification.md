@@ -6,7 +6,7 @@
 - Electron window smoke passed for the workspace, handoff, settings and activity views. The actual Codex App Server returned its thread list. Screenshots were captured before any private thread selection.
 - A real local Qwen3-VL-2B-Instruct (4-bit, MLX) answered a short arithmetic prompt. Its result showed measured completion time and was recorded in the task journal. A separate typed handoff request reached the handoff form.
 - Isolated Chrome integration passed for a synthetic attachment and new reply. Live ChatGPT upload and Codex return remain unverified.
-- Unsigned Apple Silicon app build passed. Linux v0.2 deployment and physical microphone input have yet to be retested.
+- Unsigned Apple Silicon app build and packed window launch passed, including connection to the actual local model service. Linux v0.2 deployment and physical microphone input have yet to be retested.
 
 The local model cancellation check verifies the client-side request abort. Compute cancellation depends on the model server.
 

@@ -61,10 +61,12 @@ class ChatHandoff {
     await input.waitFor({ state: 'visible', timeout: 15000 });
     return input;
   }
-  async send(prompt, files) {
+  async send(prompt, files, { signal } = {}) {
+    signal?.throwIfAborted();
     if (this.phase !== 'ready') throw new Error('This handoff has already started');
     this.phase = 'preparing';
     const input = await this.composer();
+    signal?.throwIfAborted();
     const current = (await input.innerText()).trim();
     if (current) throw new Error('The target conversation already has an unsent draft. Clear it or finish it first.');
     if (await this.page.locator('button[data-testid="stop-button"]').isVisible().catch(()=>false)) {
@@ -73,6 +75,7 @@ class ChatHandoff {
     this.before = await this.page.locator('[data-message-author-role="assistant"]').count();
     this.userBefore = await this.page.locator('[data-message-author-role="user"]').count();
     this.sentPrompt = prompt;
+    signal?.throwIfAborted();
     if (files.length) {
       // Use the page's normal attachment control, with explicitly selected files.
       const fileInput = this.page.locator('input[type=file]').first();
@@ -81,11 +84,13 @@ class ChatHandoff {
         await this.page.getByText(file.name, { exact: true }).first().waitFor({ timeout: 15000 });
       }
     }
+    signal?.throwIfAborted();
     await input.fill(prompt);
     const send = this.page.locator('button[data-testid="send-button"]');
     await send.waitFor({ state: 'visible', timeout: 15000 });
     if (!await send.isEnabled()) throw new Error('The ChatGPT composer is not ready to send');
     this.assertTarget();
+    signal?.throwIfAborted();
     // The caller gets explicit confirmation for this conversation, upload and prompt.
     this.phase = 'sent';
     await send.click({ timeout: 15000 });

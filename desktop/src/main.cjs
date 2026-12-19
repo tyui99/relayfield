@@ -217,14 +217,14 @@ app.whenReady().then(async () => {
       }
       returnThreadId = sourceThread;
       return await track('handoff', async () => {
-        await currentHandoff.send(prompt, snapshots);
+        await currentHandoff.send(prompt, snapshots, { signal: waitAbort.signal });
         emit('submitted', '等待 ChatGPT 新回复');
         reply = await currentHandoff.waitForReply({ signal: waitAbort.signal });
         emit('reply', reply);
         return { reply, relay: relayPrompt(reply) };
       }, waitAbort.signal);
     } catch (error) {
-      if (waitAbort.signal.aborted) return { cancelled: true, submitted: currentHandoff.phase === 'sent' };
+      if (waitAbort.signal.aborted) return { cancelled: true, submitted: currentHandoff.phase === 'sent', reopen: currentHandoff.phase !== 'ready' };
       throw error;
     } finally {
       if (staging) await fs.rm(staging,{recursive:true,force:true}).catch(()=>{});

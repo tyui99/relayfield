@@ -15,7 +15,9 @@ class TaskJournal {
         ...row, status: row.status === 'running' ? 'interrupted' : row.status
       }));
     } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
+      if (error.code === 'ENOENT') return;
+      if (!(error instanceof SyntaxError)) throw error;
+      await fs.rename(this.file, this.file + '.corrupt-' + Date.now());
     }
   }
   list() { return this.rows.map(row => ({ ...row })); }
