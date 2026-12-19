@@ -134,16 +134,19 @@ function createWindow() {
   window.on('hide', () => { preview = false; edgeSince = 0; });
   window.on('close', event => { if (!quitting) { event.preventDefault(); hideWorkspace('manual'); } });
 }
+async function newClient() {
+  let executable = settings.codex;
+  if (executable === 'codex') {
+    for (const candidate of [path.join(os.homedir(),'.local/bin/codex'),path.join(os.homedir(),'.npm-global/bin/codex'),'/usr/local/bin/codex','/opt/homebrew/bin/codex']) {
+      if (await fs.access(candidate).then(()=>true).catch(()=>false)) { executable=candidate; break; }
+    }
+  }
+  return new CodexSession(executable);
+}
 async function codexClient() {
   if (codexInitializing) return codexInitializing;
   if (!codex || codex.closed) {
-    let executable = settings.codex;
-    if (executable === 'codex') {
-      for (const candidate of [path.join(os.homedir(),'.local/bin/codex'),path.join(os.homedir(),'.npm-global/bin/codex'),'/usr/local/bin/codex','/opt/homebrew/bin/codex']) {
-        if (await fs.access(candidate).then(()=>true).catch(()=>false)) { executable=candidate; break; }
-      }
-    }
-    codex = new CodexSession(executable);
+    codex = await newClient();
     codexInitializing = codex.initialize().then(()=>codex).catch(error=>{
       codex?.close(); codex=null; throw error;
     }).finally(()=>{codexInitializing=null;});
@@ -263,7 +266,10 @@ app.whenReady().then(async () => {
       if (image.isEmpty()) throw new Error();
       const {width, height} = image.getSize();
       const scale = Math.min(1, 1600 / Math.max(width,height));
-      return image.resize({width:Math.round(width*scale),height:Math.round(height*scale)}).toJPEG(92);
+      const binary = app.isPackaged ? path.join(process.resourcesPath, 'RelayAssist') : path.join(ROOT, 'dist/RelayAssist');
+      const result = await execute(binary, ['--read-text',file], {timeout:8000}).catch(() => null);
+      return {bytes:image.resize({width:Math.round(width*scale),height:Math.round(height*scale)}).toJPEG(92),
+        text:result?.stdout.trim().slice(0,12000) || ''};
     } catch {
       throw new Error('未能截取这个窗口。请检查屏幕录制权限或手动粘贴截图。');
     } finally { await fs.rm(dir, {recursive:true,force:true}); }
@@ -489,6 +495,37 @@ app.whenReady().then(async () => {
     });
   });
   handle('voice:transcribe', bytes => track('voice', () => runtime.run('asr', settings.asr, () => transcribe(new Uint8Array(bytes), settings.asr, settings.asrModel))));
+  handle('task:refine', async text => {
+    if (typeof text !== 'string' || !text.trim() || text.length > 16000) throw new Error('请提供 1–16000 字符');
+    if (!await confirm('将预览文字发给 Codex？', '仅发送你检查过的文字（' + text.length + ' 字符），不附加原始文件和截图。使用当前账号的默认模型。', '确认发送')) return {cancelled:true};
+    if (localAbort) throw new Error('任务正在执行');
+    const controller = localAbort = new AbortController();
+    const signal = controller.signal;
+    const timer = setTimeout(() => controller.abort(), 120000);
+    try {
+      return await track('refine', async () => {
+        const client = await newClient();
+        const close = () => client.close();
+        signal.addEventListener('abort', close);
+        const start = Date.now();
+        try {
+          signal.throwIfAborted();
+          await client.initialize();
+          const answer = await client.refine(text, os.tmpdir(), signal);
+          return {answer, elapsedMs:Date.now()-start};
+        } finally {
+          signal.removeEventListener('abort', close);
+          close();
+        }
+      }, signal);
+    } catch (error) {
+      if (signal.aborted) return {cancelled:true};
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      localAbort = null;
+    }
+  });
   handle('task:run', async (text, imageBytes) => {
     if (typeof text !== 'string' || text.length > 50000) throw new Error('内容超过 50000 字符，请缩短后发送。');
     let imageUrl;

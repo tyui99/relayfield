@@ -18,7 +18,11 @@ function renderTabs() {
     const button = document.createElement('button');
     button.textContent = (task.pinned ? '• ' : '') + task.name;
     button.classList.toggle('active', task === currentTask);
-    button.onclick = () => switchTask(task);
+    const hasAnswer = task === currentTask ? !byId('local-result').hidden : task.answer;
+    if (hasAnswer) button.append(task.original ? '  ·  Codex' : '  ·  本地');
+    button.title = task.name + ' · 双击编辑';
+    button.onclick = () => { if (task !== currentTask) switchTask(task); };
+    button.ondblclick = () => { if (task === currentTask) byId('manage-task').click(); };
     bar.append(button);
   }
   bar.querySelector('.active').scrollIntoView({block:'nearest',inline:'nearest'});
@@ -45,7 +49,7 @@ function switchTask(task) {
   byId('result-metrics').textContent = task.metrics || '';
   byId('local-result').hidden = !task.answer;
   byId('notification').hidden = true;
-  renderTabs();
+  showSource();
   input.focus();
 }
 renderTabs();

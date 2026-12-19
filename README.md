@@ -48,7 +48,11 @@ npm ci
 npm start
 ```
 
-On macOS, choose a reference window from the title bar. Hover over its name to locate it on the display map. Only the current session keeps the binding. Memory can ask a selected ChatGPT conversation for preferences after you verify the prompt. This sends the question without attachments. Review the reply and save selected excerpts manually. This does not enumerate account memories.
+On macOS, choose a reference window from the title bar. Hover over its name to locate it on the display map. Only the current session keeps the binding. Attach a single snapshot explicitly, then click its thumbnail to inspect it or convert it to editable text via on-device OCR. Conversion removes the image attachment.
+
+Use @ to insert a file, Enter to submit and Shift+Enter for a new line. Save a local result as a new Markdown or text file, or edit the text for Codex review. Confirming sends the preview text to the configured Codex service. No original files or images are automatically attached. Check the text for sensitive details first.
+
+ Memory can ask a selected ChatGPT conversation for preferences after you verify the prompt. This sends the question without attachments. Review the reply and save selected excerpts manually. This does not enumerate account memories.
 
 ## Task tabs and local memory
 

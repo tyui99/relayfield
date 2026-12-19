@@ -90,10 +90,12 @@ byId('snapshot').onclick = event => run(event.currentTarget, async () => {
   const task = currentTask;
   const bound = task.window;
   if (!bound || byId('send').disabled) return;
-  const bytes = check(await api.snapshot(bound.id, bound.pid));
+  const {bytes,text} = check(await api.snapshot(bound.id, bound.pid));
   if (task !== currentTask || bound.id !== task.window?.id || bound.pid !== task.window.pid) return;
   selectImage(new File([bytes], bound.app + '.jpg', {type:'image/jpeg'}));
-  notify('已附上单帧，请检查画面再发送。');
+  visualFile.ocr = text;
+  byId('read-screen').hidden = !text;
+  notify(text ? '点击缩略图放大，或选「转成文字」核对原文并移除图片。' : '已附上单帧，请检查画面再发送。');
 });
 const memoryUrl = byId('memory-url');
 const chatInfo = byId('chat-info');

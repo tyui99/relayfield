@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('desktop', {
   showHint: (id, pid, label) => call('hint:show', id, pid, label),
   hideHint: () => call('hint:hide'),
   snapshot: (id,pid) => call('windows:snapshot',id,pid),
+  refine: text => call('task:refine', text),
   saveText: text => call('files:save-text',text),
   windows: () => call('windows:list'),
   openMemory: url => call('memory:open', url),

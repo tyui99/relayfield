@@ -208,3 +208,19 @@ dialog .actions { justify-content:flex-end; }
 #hide-app { -webkit-app-region:no-drag; white-space:nowrap; }
 
 #auto-offer { width:auto; }
+
+#home .intro { display:flex; gap:14px; align-items:center; text-align:left; margin-bottom:24px }
+#home .intro h1 { font-size:24px; margin:0 }
+#home .intro span { color:#9daeb7; font-size:12px }
+#home .intro .wave { width:42px; height:40px; gap:2px; overflow:hidden; margin:0; border-radius:12px; background:#20352f }
+#home .intro .wave i { min-width:2px; transform:scaleY(.35) }
+.compact #home .intro { display:none }
+#local-result .section-label { flex-wrap:wrap; gap:8px }
+#local-result h2 { margin-right:auto }
+#review-text { width:min(580px,90vw) }
+#review-text p { color:#abb8bf; margin:12px 0 }
+#outgoing { width:100%; line-height:1.65; padding:14px; margin-bottom:14px }
+#local-answer { font:15px/1.75 system-ui; white-space:pre-wrap; overflow-wrap:anywhere }
+#visual-preview { cursor:zoom-in }
+#zoom { max-width:92vw; width:fit-content }
+#zoom img { display:block; max-width:80vw; max-height:70vh; margin-bottom:12px }

@@ -1,5 +1,17 @@
 import Cocoa
 import ApplicationServices
+import Vision
+
+if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--read-text" {
+    let request = VNRecognizeTextRequest()
+    request.recognitionLanguages = ["zh-Hans", "en-US"]
+    request.usesLanguageCorrection = false
+    let handler = VNImageRequestHandler(url: URL(fileURLWithPath: CommandLine.arguments[2]))
+    try handler.perform([request])
+    let lines = request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
+    print(lines.joined(separator: "\n"))
+    exit(0)
+}
 
 // A single, explicitly armed window and a short-lived suggestion.
 func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {

@@ -65,6 +65,46 @@ function execute(instruction = '') {
     await submit(prompt, !instruction);
   });
 }
+const reviewDialog = byId('review-text');
+function showSource() {
+  const revised = Boolean(currentTask.original);
+  byId('answer-source').textContent = revised ? 'Codex 结果' : '本地结果';
+  byId('undo-answer').hidden = !revised;
+  byId('review').hidden = revised;
+  renderTabs();
+}
+byId('review').onclick = () => {
+  if (busy()) return;
+  byId('outgoing').value = '请整理以下材料为简洁的 Markdown，核对数字和结论，缺失信息请注明。\n\n' + byId('local-answer').textContent;
+  reviewDialog.showModal();
+};
+byId('stay-local').onclick = () => reviewDialog.close();
+reviewDialog.onclose = () => { byId('outgoing').value = ''; };
+byId('refine').onclick = () => {
+  const text = byId('outgoing').value.trim();
+  if (!text || text.length > 16000) return notify('请检查文字长度',true);
+  reviewDialog.close();
+  run(byId('send'), async () => {
+    byId('cancel-local').hidden = false;
+    notify('Codex 正在复核，原文仍可查看');
+    try {
+      const result = check(await api.refine(text));
+      if (result.cancelled) return notify('已取消或超时，保留本地结果');
+      currentTask.original = {text:byId('local-answer').textContent, metrics:byId('result-metrics').textContent};
+      byId('local-answer').textContent = result.answer;
+      byId('result-metrics').textContent = formatDuration(result.elapsedMs);
+      showSource();
+      notify('复核完成，可另存或恢复本地版');
+    } finally { byId('cancel-local').hidden = true; }
+  });
+};
+byId('undo-answer').onclick = () => {
+  if (busy()) return;
+  byId('local-answer').textContent = currentTask.original.text;
+  byId('result-metrics').textContent = currentTask.original.metrics;
+  delete currentTask.original;
+  showSource();
+};
 byId('save-answer').onclick = event => run(event.currentTarget, async () => {
   if (check(await api.saveText(byId('local-answer').textContent))) notify('已创建文件');
 });
@@ -77,7 +117,7 @@ async function submit(text, allowHandoff) {
   notify('本地模型正在处理…');
   byId('cancel-local').hidden = false;
   byId('attach-visual').disabled = true; byId('clear-visual').disabled = true;
-  byId('local-result').hidden = true;
+  // Keep the previous result available if generation fails.
   try {
     const image = visualFile ? await visualFile.arrayBuffer() : null;
     const result = check(await api.runTask(text, image));
@@ -85,6 +125,8 @@ async function submit(text, allowHandoff) {
     byId('local-answer').textContent = result.answer;
     byId('result-metrics').textContent = formatDuration(result.elapsedMs) + (result.tokens == null ? '' : ' · ' + result.tokens + ' tokens');
     byId('local-result').hidden = false;
+    delete currentTask.original;
+    showSource();
     notify('本地模型已回复');
     if (byId('home').classList.contains('active')) byId('local-result').scrollIntoView({block:'nearest'});
   } finally {
@@ -112,11 +154,27 @@ function selectImage(file) {
   if (!file) return;
   if (!['image/png','image/jpeg'].includes(file.type) || file.size > 8 * 1024 * 1024) return notify('请选择小于 8 MB 的 PNG 或 JPG。', true);
   visualFile = file;
+  byId('read-screen').hidden = !file.ocr;
   const reader = new FileReader();
   reader.onload = () => { if (visualFile === file) byId('visual-preview').src = reader.result; };
   reader.readAsDataURL(file);
   byId('visual-name').textContent = file.name;
   byId('visual-selection').hidden = false;
+};
+const zoom = byId('zoom');
+byId('visual-preview').onclick = () => {
+  zoom.querySelector('img').src = byId('visual-preview').src;
+  zoom.showModal();
+};
+zoom.querySelector('button').onclick = () => zoom.close();
+zoom.onclose = () => zoom.querySelector('img').removeAttribute('src');
+byId('read-screen').onclick = () => {
+  if (busy() || !visualFile?.ocr) return;
+  input.value += '\n【窗口识别 · 请核对】\n' + visualFile.ocr + '\n';
+  byId('clear-visual').click();
+  input.focus();
+  input.setSelectionRange(input.value.length,input.value.length);
+  notify('已转成可编辑文字，图片已移除。');
 };
 byId('clear-visual').onclick = () => {
   visualFile = null;
@@ -340,7 +398,7 @@ async function checkConnections() {
   byId('codex-status').className = result.codex.connected ? 'up' : '';
 }
 byId('check-services').onclick = () => run(byId('check-services'), checkConnections);
-const kinds = { local: '本地模型', vision: '视觉分析', voice: '语音转录', handoff: '发送并等待', wait: '继续等待', return: '返回 Codex' };
+const kinds = { refine:'Codex 复核', local: '本地模型', vision: '视觉分析', voice: '语音转录', handoff: '发送并等待', wait: '继续等待', return: '返回 Codex' };
 const statuses = { running: '运行中', succeeded: '完成', failed: '失败', cancelled: '已停止', interrupted: '已中断' };
 async function refreshJournal() {
   const rows = check(await api.journal());
