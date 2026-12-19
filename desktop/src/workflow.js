@@ -73,3 +73,29 @@ api.onActivity(({type,value})=>{
   dismissMenu();
   byId('mic').click();
 });
+
+// Suggestions stay in the current task. No screen capture on focus or typing.
+const cue = byId('cue');
+function updateCue() {
+  const app = currentTask.window?.app;
+  const remembered = app && notes.find(n=>n.origin===app);
+  const prompt = currentTask.hint || remembered?.text;
+  cue.hidden = Boolean(input.value || !app || !prompt);
+  cue.textContent = cue.hidden ? '' : '⇥  '+app+'  ·  '+prompt.slice(0,54);
+  cue.onclick = () => {
+    if (cue.hidden || input.value || busy()) return;
+    input.value = prompt;
+    input.focus();
+    updateCue();
+    matchFiles();
+  };
+}
+input.addEventListener('input',updateCue);
+input.addEventListener('focus',updateCue);
+input.addEventListener('keydown',e=>{
+  if (e.key==='Tab' && !e.defaultPrevented && !e.isComposing && !e.shiftKey && !e.metaKey &&
+      !e.altKey && !e.ctrlKey && !cue.hidden && !input.value && menu.hidden) {
+    e.preventDefault();
+    cue.click();
+  }
+});

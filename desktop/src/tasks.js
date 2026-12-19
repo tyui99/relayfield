@@ -52,6 +52,7 @@ function switchTask(task) {
   byId('notification').hidden = true;
   showSource();
   matchFiles();
+  updateCue();
   input.focus();
 }
 renderTabs();
@@ -75,6 +76,7 @@ byId('task-form').onsubmit = event => {
   persistTabs();
   taskEditor.close();
   renderTabs();
+  updateCue();
   input.focus();
 };
 byId('close-task').onclick = () => {
@@ -93,7 +95,7 @@ input.addEventListener('keydown', event => {
     switchTask(tabs[(next + tabs.length) % tabs.length]);
   } else if (!event.shiftKey && !event.metaKey && !event.altKey && !input.value && currentTask.hint) {
     event.preventDefault();
-    input.value = currentTask.hint + '\n';
+    input.value = currentTask.hint + '\n'; updateCue(); matchFiles();
   }
 });
 

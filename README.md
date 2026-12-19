@@ -23,6 +23,12 @@ Speak, type or paste a screenshot. Rewrite, translate or extract tasks with a lo
 
 <img src="docs/images/workspace.png" alt="Relayfield macOS workspace" width="100%">
 
+## Creative drafts
+
+Choose 创作 in the workbench. Separate steps with newlines or → to export a PNG locally. Study, code, illustration, storyboard and music templates prepare editable outlines, not rendered media.
+
+Creating cards requires a trusted [Glimiboo](https://github.com/tyui99/Glimiboo) server on 127.0.0.1:8780. Run `python -m uvicorn server.public_app:app --host 127.0.0.1 --port 8780` in its environment. Only the reviewed text and card titles are handed off when you create the cards. The isolated Studio session is temporary. Save important content separately.
+
 ## What you can do
 
 | Capability | Current version |

@@ -82,6 +82,7 @@
     <div class="actions"><button class="primary" id="store-note">保存到本机</button><button class="secondary" id="done-note">关闭</button></div>
     <div id="notes"></div>
    </dialog>
+   <button id="cue" hidden></button>
    <div class="source-strip">
     <button id="folder" title="仅匹配选定目录的文件名">＋ 关联文件夹</button>
     <button id="forget-folder" hidden aria-label="取消关联">×</button>
@@ -98,7 +99,7 @@
     <button data-action="润色下面的内容，保留原意，只输出改写结果。">润色</button>
     <button data-action="将中文译成英文，其他语言译成中文，只输出译文。">中英互译</button>
     <button data-action="提取以下内容中的待办事项，保留已知负责人和期限。">提取待办</button>
-    <button id="save-action">＋ 存为快捷指令</button>
+    <button id="create-studio">✦ 创作</button><button id="save-action">＋ 存为快捷指令</button>
    </div>
    <div id="saved-actions" class="tools"></div>
    <dialog id="editor">
@@ -109,6 +110,18 @@
      <p>仅保存在这台设备上。运行时附加当前输入。</p>
      <div class="actions"><button type="button" id="dismiss" class="secondary">取消</button><button class="primary">保存</button></div>
     </form>
+   </dialog>
+   <dialog id="studio">
+    <h2>创作　·　Glimiboo</h2>
+    <p>从草稿或结果开始，流程图用 → 或换行分步，其他类型按空行分卡。点创建才传给本机 127.0.0.1:8780。</p>
+    <div class="studio-row"><select id="format" aria-label="创作方式">
+     <option value="flow">流程图</option><option value="study">学习卡片</option><option value="code">代码讲解</option>
+     <option value="image">插画构思</option><option value="video">视频分镜</option><option value="music">音乐创作</option>
+    </select><button id="use-draft" class="text-btn">用草稿</button><button id="use-answer" class="text-btn">用结果</button></div>
+    <textarea id="studio-copy" rows="9" aria-label="创作内容"></textarea>
+    <canvas id="diagram" hidden></canvas><div id="plan"></div>
+    <p id="studio-state" role="status"></p>
+    <div class="actions"><button class="text-btn" id="close-studio">取消</button><button class="secondary" id="export-flow">保存 PNG</button><button class="primary" id="open-studio">创建可编辑卡片 ↗</button></div>
    </dialog>
    <dialog id="zoom"><img alt="当前附件大图"><button class="secondary">关闭</button></dialog>
    <dialog id="review-text">
@@ -164,7 +177,7 @@
     <button id="save-settings" class="primary">保存设置</button>
    </div>
   </section>
-  <footer class="footer"><span>Relayfield <span class="subtle">v0.4 preview</span></span><span id="footer-state">等待任务</span></footer>
+  <footer class="footer"><span>Relayfield <span class="subtle">v0.5 preview</span></span><span id="footer-state">等待任务</span></footer>
  </main>
 </div>
 <script src="renderer.js"></script>
@@ -172,4 +185,5 @@
 <script src="tasks.js"></script>
 <script src="context.js"></script>
 <script src="workflow.js"></script>
+<script src="studio.js"></script>
 </body></html>

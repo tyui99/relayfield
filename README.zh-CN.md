@@ -23,6 +23,14 @@
 
 <img src="docs/images/workspace.png" alt="Relayfield macOS workspace" width="100%">
 
+## 创作与学习
+
+在工作台点击「创作」，选择草稿或模型结果。流程图用换行或箭头分步，例如“录音 → 识别 → 核对 → 回填”。保存 PNG 不需要启动服务。学习、代码、插画、分镜和音乐模式提供可编辑的提纲，并不生成音视频。
+
+「创建可编辑卡片」需要在本机运行可信的 [Glimiboo](https://github.com/tyui99/Glimiboo) 服务（在其环境中执行 `python -m uvicorn server.public_app:app --host 127.0.0.1 --port 8780`）。只在点击后提交预览中的文字与卡片标题。Studio 会话与常用浏览器隔离，重启后可能丢失，请另存重要内容。
+
+macOS 可根据辅助功能暴露的输入框位置预选聊天区域，仍需检查范围并圈选会话标题。任务提示优先于来源名与应用同名的本机摘录。空白草稿按 Tab 接受建议，内容不会自动发出。
+
 ## 当前能力
 
 - **文字和语音输入** — 接入本地语音识别与 OpenAI 兼容模型服务。

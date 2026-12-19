@@ -263,3 +263,15 @@ dialog .actions { justify-content:flex-end; }
 .compact .source-strip { margin:4px 0 }
 .compact .topbar { justify-content:flex-end; gap:8px }
 .compact #target { max-width:50% }
+#studio { width:min(600px,92vw); background:#141c22 }
+#studio p { margin:12px 0 }
+#studio-copy { width:100%; padding:14px; line-height:1.65; margin:12px 0; resize:vertical }
+.studio-row { display:flex; align-items:center; gap:15px }
+.studio-row select { flex:1 }
+#plan { color:#9edcca; font-size:13px }
+#home #create-studio { color:#b6aaf9; border-color:#665c85 }
+#cue { display:block; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#a8b3bf; background:transparent; font-size:13px; padding:9px 0 2px }
+#cue:hover { color:#a1e2cd }
+#studio { max-height:90vh; overflow:auto }
+#studio:has(#format option[value="flow"]:checked) #studio-copy { height:110px }
+#diagram { display:block; width:auto; max-width:100%; max-height:34vh; margin:0 auto 12px; border-radius:12px }

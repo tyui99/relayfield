@@ -125,14 +125,16 @@ async function previewWindow(item,row) {
   info.textContent = '正在读取此窗口…';
   for (const node of row.parentNode.children) node.classList.toggle('chosen',node===row);
   try {
-    const {bytes,key} = check(await api.previewWindow(item.id,item.pid));
+    const {bytes,key,suggestion} = check(await api.previewWindow(item.id,item.pid));
     const img = await createImageBitmap(new Blob([bytes],{type:'image/jpeg'}));
     if (version !== generation) return img.close();
     candidate = {...item,key};
     picture = img;
     scene.width = img.width; scene.height = img.height;
     scene.hidden = false;
-    chooseMode('region');
+    region = suggestion;
+    chooseMode(region ? 'anchor' : 'region');
+    if (region) info.textContent = '已根据输入框预选绿色区域，检查后请框选会话标题。点击①可重画。';
     paint();
   } catch (error) { if (version===generation) info.textContent = error.message; }
 }
@@ -172,12 +174,14 @@ byId('bind').onclick = async () => {
   }
   currentTask.resultKey = null;
   currentTask.window = item;
+  updateCue();
   picker.close();
   notify('已绑定 '+item.app+'。点「读取会话」获取当前区域，或用语音输入。');
 };
 byId('unbind').onclick = () => {
   if (currentTask.window) currentTask.detached = true;
   delete currentTask.window;
+  updateCue();
   picker.close();
 };
 byId('close-windows').onclick = () => picker.close();

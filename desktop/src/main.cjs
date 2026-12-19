@@ -295,7 +295,18 @@ app.whenReady().then(async () => {
     if (version !== previewVersion) throw new Error("预览已更新");
     const key = crypto.randomUUID();
     previewImage = {key,image,id,pid};
-    return {key,bytes:image.toJPEG(86)};
+    const suggestion = await new Promise(resolve => {
+      const child = require('node:child_process').spawn(binaryPath, [], {stdio:['pipe','pipe','ignore'],timeout:1200});
+      let output = '';
+      child.stdout.on('data',chunk=>{output+=chunk;});
+      child.once('error',()=>resolve(null));
+      child.stdin.on('error',()=>resolve(null));
+      child.once('close',()=>{
+        try { resolve(JSON.parse(output)); } catch { resolve(null); }
+      });
+      child.stdin.end(JSON.stringify({id,pid,text:'geometry',suggest:true}));
+    });
+    return {key,bytes:image.toJPEG(86),suggestion};
   });
   handle('windows:release', () => { previewVersion++; previewImage = null; });
   handle('windows:bind', async (key,region,anchor) => {
@@ -327,6 +338,19 @@ app.whenReady().then(async () => {
       return {bytes:image.resize({width:Math.round(width*scale),height:Math.round(height*scale)}).toJPEG(92),
         text:result?.stdout.trim().slice(0,12000) || ''};
     } finally { await fs.rm(dir,{recursive:true,force:true}); }
+  });
+  handle('files:diagram',async bytes=>{
+    if (!(bytes instanceof ArrayBuffer) || bytes.byteLength>8000000) throw new Error('图片格式不正确');
+    const image = nativeImage.createFromBuffer(Buffer.from(bytes));
+    if (image.isEmpty()) throw new Error('无效图片');
+    const {canceled,filePath} = await dialog.showSaveDialog(window,{
+      defaultPath:'Relayfield.png',filters:[{name:'PNG',extensions:['png']}]
+    });
+    if (canceled) return false;
+    if (!/\.png$/i.test(filePath)) throw new Error('请选择 PNG 文件');
+    try { await fs.writeFile(filePath,image.toPNG(),{flag:'wx',mode:0o600}); }
+    catch { throw new Error('文件已存在或无法写入，请换一个名称'); }
+    return true;
   });
   handle('files:save-text', async text => {
     if (typeof text !== 'string' || !text.trim()) throw new Error('没有可保存的内容');
@@ -630,6 +654,7 @@ app.whenReady().then(async () => {
       localAbort = null;
     }
   });
+  handle('studio:open',require('./studio.cjs'));
   handle('url:mobile', () => shell.openExternal('https://tyui99.github.io/relayfield/'));
   handle('url:docs', () => shell.openExternal('https://github.com/tyui99/relayfield'));
 });

@@ -223,7 +223,7 @@ api.onActivity(event => {
   if (event.type === 'quick-focus') {
     document.body.classList.remove('preview');
     input.focus();
-    if (currentTask.hint || input.value.trim()) dismissMenu();
+    if (currentTask.hint || input.value.trim() || !byId('cue').hidden) dismissMenu();
     else {
       start = end = 0;
       commandsMenu('');

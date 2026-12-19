@@ -37,6 +37,27 @@ guard AXIsProcessTrusted(), let config = try? JSONSerialization.jsonObject(with:
       let text = config["text"] as? String, !text.isEmpty else { exit(2) }
 let app = AXUIElementCreateApplication(pid)
 AXUIElementSetMessagingTimeout(app, 0.15)
+if config["suggest"] as? Bool == true {
+    // Geometry only. Do not fetch control values, titles or conversation text.
+    guard let list = CGWindowListCopyWindowInfo(.optionIncludingWindow,id) as? [[String:Any]],
+          let info = list.first, info[kCGWindowOwnerPID as String] as? Int32 == pid,
+          let bounds = info[kCGWindowBounds as String] as? [String:Any],
+          let frame = CGRect(dictionaryRepresentation:bounds as CFDictionary),
+          let win = element(app,"AXFocusedWindow"), let wf = rect(win),
+          abs(frame.minX-wf.minX)<3, abs(frame.minY-wf.minY)<3,
+          abs(frame.width-wf.width)<3, abs(frame.height-wf.height)<3,
+          let field = element(app,"AXFocusedUIElement"),
+          let owner = element(field,"AXWindow"), CFEqual(owner,win),
+          let role = attribute(field,"AXRole") as? String, ["AXTextArea","AXTextField"].contains(role),
+          attribute(field,"AXSubrole") as? String != "AXSecureTextField",
+          let input = rect(field), frame.contains(input),
+          input.midY > frame.midY, input.width > frame.width * 0.28 else { exit(3) }
+    let left = max(0,(input.minX-frame.minX-12)/frame.width)
+    let right = min(1,(input.maxX-frame.minX+12)/frame.width)
+    let report = ["x":left,"y":0.065,"w":right-left,"h":0.935]
+    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject:report))
+    exit(0)
+}
 if config["activate"] as? Bool == true {
     guard let win = element(app,"AXFocusedWindow") else { exit(3) }
     AXUIElementSetAttributeValue(app, "AXFrontmost" as CFString, kCFBooleanTrue)
