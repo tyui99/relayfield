@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 const call = (name, ...args) => ipcRenderer.invoke(name, ...args);
 contextBridge.exposeInMainWorld('desktop', {
+  journal: () => call('journal:list'), clearJournal: () => call('journal:clear'),
+  checkConnections: () => call('connections:check'), cancelTask: () => call('task:cancel'),
   settings: () => call('settings:get'), saveSettings: value => call('settings:save', value),
   chooseFiles: () => call('files:choose'), addArtifact: id => call('files:add-artifact', id), clearFiles: () => call('files:clear'),
   threads: search => call('codex:list', search), readThread: id => call('codex:read', id),

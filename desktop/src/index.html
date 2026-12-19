@@ -4,41 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'">
-<title>Adaptive Desktop</title>
+<title>Relayfield</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="app">
  <aside class="sidebar">
-  <div class="brand"><img src="../assets/icon.png" alt=""><div>Adaptive<span>DESKTOP</span></div></div>
+  <div class="brand"><img src="../assets/icon.png" alt=""><div>Relayfield<span>DESKTOP AGENT</span></div></div>
   <nav aria-label="导航">
+   <span class="nav-label">工作区</span>
    <button class="nav selected" data-view="home"><span class="nav-icon" aria-hidden="true">⌘</span>工作台</button>
    <button class="nav" data-view="handoff"><span class="nav-icon" aria-hidden="true">⇄</span>跨会话交接</button>
+   <button class="nav" data-view="activity"><span class="nav-icon" aria-hidden="true">≋</span>任务记录</button>
+   <span class="nav-label">系统</span>
    <button class="nav" data-view="settings"><span class="nav-icon" aria-hidden="true">⚙</span>设置</button>
   </nav>
   <div class="sidebar-foot">
-   <span class="online"><i></i>本地优先</span><button id="docs" class="text-btn">GitHub ↗</button>
+   <div class="side-status"><i></i><span>本地工作空间<small>保留数据控制权</small></span></div><button id="docs" class="text-btn">GitHub ↗</button>
   </div>
  </aside>
  <main class="workspace">
   <header class="topbar"><span id="section-title">工作台</span><div><span class="badge">本地工作空间</span><span class="key" id="shortcut-label">⌘ ⇧ Space</span></div></header>
   <div id="notification" class="notification" aria-live="polite" hidden></div>
   <section id="home" class="view active">
-   <div class="hero"><div class="eyebrow"><i></i>你的桌面协作助手</div><h1>今天，想推进什么？</h1><p>用文字或语音描述任务。连接本地模型，衔接已有的研究与工程工作。</p></div>
+   <div class="hero"><div class="hero-glow"></div><div class="hero-layout"><div><h1>今天，想推进什么？</h1><p>让模型、文件和会话围绕同一个任务协作。</p></div><div class="hero-orbit" aria-hidden="true"><div class="orbit-ring ring-a"></div><div class="orbit-ring ring-b"></div><div class="orbit-ring ring-c"></div><div class="orbit-core"><img src="../assets/icon.png" alt=""></div><div class="orbit-node node-a"></div><div class="orbit-node node-b"></div></div></div></div>
+   <div class="system-strip"><div><span class="small-label">本地模型</span><b id="llm-status">待检测</b><small id="llm-detail">OpenAI-compatible</small></div><div><span class="small-label">语音服务</span><b id="asr-status">待检测</b><small id="asr-detail">Local ASR</small></div><div><span class="small-label">Codex</span><b id="codex-status">待连接</b><small>App Server</small></div><button id="check-services" class="secondary">检测 ↻</button></div>
    <div class="composer">
     <label class="sr" for="message">任务描述</label>
     <textarea id="message" placeholder="例如：整理本地模型实验的下一步建议…" rows="4"></textarea>
-    <div class="composer-bar"><button id="mic" class="icon-btn" title="录音" aria-label="录音"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg><span id="mic-label">语音输入</span></button><button id="send" class="primary">运行任务 <span>↗</span></button></div>
+    <div class="composer-bar"><div class="composer-tools"><button id="mic" class="icon-btn" title="录音" aria-label="录音"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg><span id="mic-label">语音输入</span></button><span class="composer-shortcut">⌘ Enter</span></div><div class="composer-tools"><button id="cancel-local" class="secondary" hidden>停止等待</button><button id="send" class="primary">运行任务 <span>↗</span></button></div></div>
    </div>
-   <div class="section-label"><h2>工作流</h2><span>选择一个入口</span></div>
+   <div class="section-label"><h2>工作流</h2><span>快捷启动</span></div>
    <div class="cards">
     <button class="card" id="quick-relay"><span class="card-icon">⇄</span><strong>Codex ↔ ChatGPT</strong><span>交付文件，等待反馈，返回工程任务。</span><span class="card-arrow">↗</span></button>
     <button class="card" id="quick-local"><span class="card-icon">◉</span><strong>本地模型对话</strong><span>使用本地兼容 API 运行短任务。</span><span class="card-arrow">↗</span></button>
+    <button class="card" id="quick-activity"><span class="card-icon">≋</span><strong>运行记录</strong><span>检查耗时、结果与中断状态。</span><span class="card-arrow">↗</span></button>
    </div>
-   <div id="local-result" class="result" hidden><div class="section-label"><h2>模型结果</h2><button id="copy-local" class="text-btn">复制</button></div><pre id="local-answer"></pre></div>
+   <div id="local-result" class="result" hidden><div class="section-label"><h2>模型结果 <small id="result-metrics"></small></h2><button id="copy-local" class="text-btn">复制</button></div><pre id="local-answer"></pre></div>
   </section>
   <section id="handoff" class="view">
-   <div class="heading"><div class="eyebrow"><i></i>可追溯的协作</div><h1>跨会话交接</h1><p>选定 Codex 线程、交付文件与目标 ChatGPT 会话。</p></div>
+   <div class="heading"><h1>跨会话交接</h1><p>选定 Codex 线程、交付文件与目标 ChatGPT 会话。</p></div>
    <div class="steps" id="steps"><span class="current"><b>1</b> 来源</span><hr><span><b>2</b> 交付</span><hr><span><b>3</b> 回传</span></div>
    <div class="handoff-grid">
     <div class="panel"><div class="panel-heading"><h2>Codex 来源</h2><button id="load-threads" class="secondary">读取会话</button></div>
@@ -55,14 +60,19 @@
    <div class="panel target-panel">
     <div class="panel-heading"><h2>ChatGPT 目标</h2><span id="chat-status" class="status">尚未连接</span></div>
     <label for="chat-url">指定会话链接</label><div class="inline"><input id="chat-url" placeholder="https://chatgpt.com/c/…"><button id="open-chat" class="secondary">打开会话 ↗</button></div>
-    <label for="review-prompt">交付请求</label><textarea id="review-prompt" rows="3" placeholder="请审查附件中的实验结果，给出针对性改进建议和可交给 Codex 执行的下一步提示词。"></textarea>
+    <div class="prompt-heading"><label for="review-prompt">交付请求</label><select id="prompt-template" aria-label="使用任务模板"><option value="">使用任务模板</option><option value="research">实验结果审查</option><option value="code">代码与 PR 审查</option><option value="paper">论文与图表反馈</option></select></div><textarea id="review-prompt" rows="3" placeholder="请审查附件中的实验结果，给出针对性改进建议和可交给 Codex 执行的下一步提示词。"></textarea>
     <div class="actions"><button id="send-chat" class="primary" disabled>确认上传并发送</button><button id="wait-chat" class="secondary" disabled>继续等待</button><button id="stop-chat" class="text-btn" disabled>停止等待</button></div>
    </div>
-   <div class="panel" id="reply-panel" hidden><div class="panel-heading"><h2>ChatGPT 回复</h2><span class="status">已读取</span></div><pre id="chat-reply"></pre><label for="relay">返回 Codex 的提示词（可编辑）</label><textarea id="relay" rows="5"></textarea><div class="actions"><button id="send-codex" class="primary">确认返回 Codex ↗</button><button id="copy-relay" class="text-btn">复制提示词</button></div></div>
+   <div class="panel" id="reply-panel" hidden><div class="panel-heading"><h2>ChatGPT 回复</h2><span class="status">已读取</span></div><p class="hint" id="return-source"></p><pre id="chat-reply"></pre><label for="relay">返回 Codex 的提示词（可编辑）</label><textarea id="relay" rows="5"></textarea><div class="actions"><button id="send-codex" class="primary">确认返回 Codex ↗</button><button id="copy-relay" class="text-btn">复制提示词</button></div></div>
    <div class="timeline" id="timeline" aria-live="polite"></div>
   </section>
+  <section id="activity" class="view">
+   <div class="heading"><h1>任务记录</h1><p>本机运行记录仅保存任务类型、状态和时间。</p></div>
+   <div class="journal-summary"><div><span>历史记录</span><strong id="total-tasks">0</strong></div><div><span>已完成</span><strong id="finished-tasks">0</strong></div><div><span>运行中</span><strong id="active-tasks">0</strong></div></div>
+   <div class="panel"><div class="panel-heading"><h2>最近任务</h2><div class="inline-actions"><button id="refresh-journal" class="secondary">刷新 ↻</button><button id="clear-journal" class="text-btn">清空已结束记录</button></div></div><div id="journal-rows" class="journal-rows"></div></div>
+  </section>
   <section id="settings" class="view">
-   <div class="heading"><div class="eyebrow"><i></i>连接与权限</div><h1>设置</h1><p>模型服务和 Codex 通道可独立配置。</p></div>
+   <div class="heading"><h1>设置</h1><p>模型服务和 Codex 通道可独立配置。</p></div>
    <div class="panel settings-panel">
     <h2>语音识别</h2><label for="asr">本地 ASR API 地址</label><input id="asr"><label for="asrModel">ASR 模型</label><input id="asrModel">
     <p class="hint">兼容 OpenAI audio/transcriptions 接口。录音仅发送至本地回环地址。</p>
@@ -71,7 +81,7 @@
     <button id="save-settings" class="primary">保存设置</button>
    </div>
   </section>
-  <footer class="footer"><span>Adaptive Desktop <span class="subtle">v0.1</span></span><span id="footer-state">等待任务</span></footer>
+  <footer class="footer"><span>Relayfield <span class="subtle">v0.2 preview</span></span><span id="footer-state">等待任务</span></footer>
  </main>
 </div>
 <script src="renderer.js"></script>

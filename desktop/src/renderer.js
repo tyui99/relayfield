@@ -3,6 +3,7 @@ const api = window.desktop;
 let selected = null;
 let opened = false;
 let recording = null;
+let handoffSource = null;
 
 function notify(message, error = false) {
   const item = byId('notification');
@@ -14,7 +15,8 @@ function notify(message, error = false) {
 function navigate(view) {
   for (const section of document.querySelectorAll('.view')) section.classList.toggle('active', section.id === view);
   for (const button of document.querySelectorAll('.nav')) button.classList.toggle('selected', button.dataset.view === view);
-  byId('section-title').textContent = { home: '工作台', handoff: '跨会话交接', settings: '设置' }[view];
+  byId('section-title').textContent = { home: '工作台', handoff: '跨会话交接', activity: '任务记录', settings: '设置' }[view];
+  if (view === 'activity') refreshJournal().catch(error => notify(error.message, true));
   scrollTo(0, 0);
 }
 async function run(button, fn) {
@@ -39,6 +41,7 @@ function setPhase(index) {
 }
 for (const button of document.querySelectorAll('.nav')) button.addEventListener('click', () => navigate(button.dataset.view));
 byId('quick-relay').onclick = () => { navigate('handoff'); if (byId('message').value.trim()) byId('review-prompt').value = byId('message').value; };
+byId('quick-activity').onclick = () => navigate('activity');
 byId('quick-local').onclick = () => byId('message').focus();
 byId('docs').onclick = () => api.docs();
 byId('send').onclick = () => run(byId('send'), async () => {
@@ -49,9 +52,23 @@ byId('send').onclick = () => run(byId('send'), async () => {
     return notify('选择 Codex 来源、需要交付的文件和 ChatGPT 目标会话。');
   }
   notify('本地模型正在处理…');
-  byId('local-answer').textContent = check(await api.runTask(text));
-  byId('local-result').hidden = false;
-  notify('本地模型已回复');
+  byId('cancel-local').hidden = false;
+  byId('local-result').hidden = true;
+  try {
+    const result = check(await api.runTask(text));
+    if (result.cancelled) return notify('已停止等待本地模型。');
+    byId('local-answer').textContent = result.answer;
+    byId('result-metrics').textContent = formatDuration(result.elapsedMs) + (result.tokens == null ? '' : ' · ' + result.tokens + ' tokens');
+    byId('local-result').hidden = false;
+    notify('本地模型已回复');
+  } finally { byId('cancel-local').hidden = true; }
+});
+byId('cancel-local').onclick = () => api.cancelTask();
+byId('message').addEventListener('keydown', event => {
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    event.preventDefault();
+    if (!byId('send').disabled) byId('send').click();
+  }
 });
 byId('copy-local').onclick = () => navigator.clipboard.writeText(byId('local-answer').textContent);
 async function loadThreads() {
@@ -59,6 +76,8 @@ async function loadThreads() {
   const select = byId('thread-select');
   select.replaceChildren(new Option('选择一个 Codex 会话', ''));
   for (const thread of list) select.append(new Option(thread.title + (thread.status === 'active' ? ' · 运行中' : ''), thread.id));
+  byId('codex-status').textContent = '已连接';
+  byId('codex-status').className = 'up';
   notify('已读取 ' + list.length + ' 个会话');
 }
 byId('load-threads').onclick = () => run(byId('load-threads'), loadThreads);
@@ -66,6 +85,8 @@ byId('find-thread').onclick = () => run(byId('find-thread'), loadThreads);
 async function readThread(id) {
   if (!id) return;
   selected = check(await api.readThread(id.trim()));
+  byId('codex-status').textContent = '已连接';
+  byId('codex-status').className = 'up';
   byId('thread-title').textContent = selected.title + (selected.active ? ' · 当前有活动任务' : '');
   byId('thread-content').textContent = selected.latest || '没有可显示的助手回复';
   byId('thread-preview').hidden = false;
@@ -98,7 +119,7 @@ byId('add-artifact').onclick = () => run(byId('add-artifact'), async () => {
 byId('clear-files').onclick = async () => showFiles(check(await api.clearFiles()));
 byId('open-chat').onclick = () => run(byId('open-chat'), async () => {
   const value = check(await api.openChat(byId('chat-url').value.trim()));
-  opened = true; byId('chat-url').value = value.target;
+  opened = true; handoffSource = null; byId('chat-url').value = value.target;
   byId('chat-status').textContent = '会话已打开';
   byId('send-chat').disabled = false;
   byId('wait-chat').disabled = true;
@@ -107,7 +128,21 @@ byId('open-chat').onclick = () => run(byId('open-chat'), async () => {
   notify('请先在打开的浏览器确认已登录，并核对目标会话。');
 });
 byId('chat-url').oninput = () => { opened = false; byId('send-chat').disabled = true; byId('chat-status').textContent = '目标已修改'; };
+const templates = {
+  research: '请基于附件审查实验目标、对照条件、指标定义、结果与局限。指出证据不足和可能的竞争解释，最后给出可交给 Codex 执行的最小下一步实验。',
+  code: '请审查附件中的实际代码和 Diff。优先找可复现的正确性问题、回归风险与验证缺口，注明文件位置和依据，最后给出精炼的修复与测试任务。',
+  paper: '请审查附件中的论文内容与图表，核对论点、证据和表达是否一致。指出需要补充的分析与可复现的修改，保留作者原意。'
+};
+byId('prompt-template').onchange = () => {
+  const template = templates[byId('prompt-template').value];
+  if (template) {
+    const prompt = byId('review-prompt');
+    prompt.value = prompt.value.trim() ? prompt.value + '\n\n' + template : template;
+  }
+  byId('prompt-template').value = '';
+};
 function showReply(result) {
+  byId('return-source').textContent = '回传目标：' + (handoffSource?.title || '原 Codex 会话');
   byId('chat-reply').textContent = result.reply;
   byId('relay').value = result.relay;
   byId('reply-panel').hidden = false;
@@ -119,10 +154,14 @@ function showReply(result) {
 async function waitOn(button, submit) {
   button.disabled = true; byId('stop-chat').disabled = false; byId('open-chat').disabled = true;
   byId('choose-files').disabled = true; byId('clear-files').disabled = true;
+  for (const id of ['thread-select','read-thread','add-artifact','load-threads','find-thread','chat-url']) byId(id).disabled = true;
   try {
     const result = check(await submit());
     if (!result.cancelled) showReply(result);
-    else byId('send-chat').disabled = !opened;
+    else if (result.submitted) {
+      byId('wait-chat').disabled = false;
+      byId('chat-status').textContent = '已暂停等待';
+    } else byId('send-chat').disabled = !opened;
   } catch(error) {
     notify(error.message, true);
     byId('wait-chat').disabled = false;
@@ -130,23 +169,69 @@ async function waitOn(button, submit) {
   } finally {
     byId('stop-chat').disabled = true; byId('open-chat').disabled = false;
     byId('choose-files').disabled = false; byId('clear-files').disabled = false;
+    for (const id of ['thread-select','read-thread','add-artifact','load-threads','find-thread','chat-url']) byId(id).disabled = false;
   }
 }
 byId('send-chat').onclick = () => {
   if (!opened) return notify('请先打开目标会话', true);
   if (!selected) return notify('请选择 Codex 来源会话', true);
   if (!byId('review-prompt').value.trim()) return notify('请输入交付请求', true);
+  handoffSource = selected;
   waitOn(byId('send-chat'), () => api.sendChat(byId('review-prompt').value.trim()));
 };
 byId('wait-chat').onclick = () => waitOn(byId('wait-chat'), () => api.waitChat());
 byId('stop-chat').onclick = async () => { await api.stopChat(); notify('已停止等待。'); };
 byId('copy-relay').onclick = () => navigator.clipboard.writeText(byId('relay').value);
 byId('send-codex').onclick = () => run(byId('send-codex'), async () => {
-  if (!selected) return notify('请选择 Codex 来源会话', true);
+  if (!handoffSource) return notify('没有已完成的交接', true);
   const result = check(await api.sendCodex(byId('relay').value));
   if (!result.cancelled) { notify('已返回 Codex，等待执行。'); log('Codex 已接受新任务'); }
 });
+function formatDuration(ms) {
+  if (ms == null) return '—';
+  return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
+}
+async function checkConnections() {
+  const result = check(await api.checkConnections());
+  for (const key of ['llm', 'asr']) {
+    const info = result[key];
+    byId(key + '-status').textContent = info.available ? '已连接' : '未检测到';
+    byId(key + '-status').className = info.available ? 'up' : 'down';
+    byId(key + '-detail').textContent = info.available ? `${info.count} 个模型 · ${formatDuration(info.milliseconds)}` : '检查服务和设置';
+  }
+  byId('codex-status').textContent = result.codex.connected ? '已连接' : '待连接';
+  byId('codex-status').className = result.codex.connected ? 'up' : '';
+}
+byId('check-services').onclick = () => run(byId('check-services'), checkConnections);
+const kinds = { local: '本地模型', voice: '语音转录', handoff: '发送并等待', wait: '继续等待', return: '返回 Codex' };
+const statuses = { running: '运行中', succeeded: '完成', failed: '失败', cancelled: '已停止', interrupted: '已中断' };
+async function refreshJournal() {
+  const rows = check(await api.journal());
+  byId('total-tasks').textContent = rows.length;
+  byId('finished-tasks').textContent = rows.filter(row => row.status === 'succeeded').length;
+  byId('active-tasks').textContent = rows.filter(row => row.status === 'running').length;
+  const list = byId('journal-rows');
+  list.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'journal-empty'; empty.textContent = '暂无运行记录。'; list.append(empty);
+  }
+  for (const row of rows) {
+    const item = document.createElement('div'); item.className = 'journal-row';
+    const kind = document.createElement('span'); kind.textContent = kinds[row.kind] || row.kind;
+    const status = document.createElement('span'); status.textContent = statuses[row.status] || row.status;
+    status.className = row.status === 'succeeded' ? 'success' : row.status === 'failed' ? 'failed' : '';
+    const duration = document.createElement('small'); duration.textContent = formatDuration(row.endedAt == null ? null : row.endedAt - row.startedAt);
+    const time = document.createElement('small'); time.textContent = new Date(row.startedAt).toLocaleString();
+    item.append(kind, status, duration, time); list.append(item);
+  }
+}
+byId('refresh-journal').onclick = () => run(byId('refresh-journal'), refreshJournal);
+byId('clear-journal').onclick = () => run(byId('clear-journal'), async () => {
+  check(await api.clearJournal()); await refreshJournal();
+});
 api.onActivity(event => {
+  if (event.type === 'journal') refreshJournal().catch(error => notify(error.message, true));
   if (event.type === 'hide' && recording) stopRecording();
   if (event.type === 'submitted') { byId('chat-status').textContent = '等待回复…'; log(event.value); notify(event.value); }
 });
@@ -154,10 +239,12 @@ const settingKeys = ['codex', 'asr', 'asrModel', 'llm', 'llmModel'];
 api.settings().then(result => {
   const value = check(result);
   for (const key of settingKeys) byId(key).value = value[key];
+  return checkConnections();
 }).catch(error => notify(error.message, true));
 byId('save-settings').onclick = () => run(byId('save-settings'), async () => {
   check(await api.saveSettings(Object.fromEntries(settingKeys.map(key => [key, byId(key).value.trim()]))));
   notify('设置已保存');
+  await checkConnections();
 });
 function wav(chunks, sampleRate) {
   const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0);

@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, session, shell, globalShortcut } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
+const { mkdirSync } = require('node:fs');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const { linkedArtifacts, chooseArtifact } = require('./artifacts.cjs');
@@ -8,6 +9,8 @@ const { chromium } = require('playwright-core');
 const { CodexSession } = require('./codex.cjs');
 const { conversationUrl, inspectFiles, relayPrompt, ChatHandoff } = require('./handoff.cjs');
 const { endpoint, transcribe } = require('./audio.cjs');
+const { TaskJournal } = require('./journal.cjs');
+const { probe, complete } = require('./models.cjs');
 
 const ROOT = path.join(__dirname, '..');
 let window, tray, quitting = false, codex, browser, handoff, waitAbort;
@@ -18,6 +21,13 @@ let eventSerial = 0;
 let handoffBusy = false;
 let reply = '', returnThreadId = null;
 let codexInitializing = null;
+let journal, localAbort;
+app.setName('Relayfield');
+const dataPath = app.commandLine.getSwitchValue('user-data-dir') || path.join(app.getPath('appData'), 'adaptive-desktop-ui');
+mkdirSync(dataPath, { recursive: true, mode: 0o700 });
+app.setPath('userData', dataPath);
+if (!app.requestSingleInstanceLock()) { app.quit(); return; }
+app.on('second-instance', showWindow);
 const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');
 
 function emit(type, value) {
@@ -30,9 +40,9 @@ function showWindow() {
 }
 function createWindow() {
   window = new BrowserWindow({
-    width: 1120, height: 770, minWidth: 860, minHeight: 620,
-    title: 'Adaptive Desktop', titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
-    backgroundColor: '#f7f7f3',
+    width: 1240, height: 820, minWidth: 920, minHeight: 640,
+    title: 'Relayfield', titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    backgroundColor: '#101216',
     icon: path.join(ROOT, 'assets/icon.png'),
     show: false,
     webPreferences: {
@@ -62,6 +72,20 @@ async function codexClient() {
     return codexInitializing;
   }
   return codex;
+}
+async function track(kind, operation, signal) {
+  const id = await journal.start(kind);
+  emit('journal', '');
+  try {
+    const result = await operation();
+    await journal.finish(id, result?.cancelled ? 'cancelled' : 'succeeded');
+    return result;
+  } catch (error) {
+    await journal.finish(id, signal?.aborted ? 'cancelled' : 'failed');
+    throw error;
+  } finally {
+    emit('journal', '');
+  }
 }
 async function confirm(title, detail, action) {
   const choice = await dialog.showMessageBox(window, {
@@ -98,20 +122,30 @@ app.whenReady().then(async () => {
   });
   session.defaultSession.setPermissionCheckHandler((contents, permission, origin, details) =>
     contents === window?.webContents && permission === 'media' && details.mediaType === 'audio');
+  journal = new TaskJournal(path.join(app.getPath('userData'), 'task-journal.json'));
+  await journal.load();
   createWindow();
   const icon = nativeImage.createFromPath(path.join(ROOT, 'assets/tray.png'));
   if (process.platform === 'darwin') icon.setTemplateImage(true);
   tray = new Tray(icon);
-  tray.setToolTip('Adaptive Desktop');
+  tray.setToolTip('Relayfield');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open Adaptive Desktop', click: showWindow },
-    { label: 'Stop waiting', click: () => waitAbort?.abort() },
+    { label: 'Open Relayfield', click: showWindow },
+    { label: 'Stop waiting for ChatGPT', click: () => waitAbort?.abort() },
+    { label: 'Stop waiting for local model', click: () => localAbort?.abort() },
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } }
   ]));
   tray.on('click', showWindow);
   globalShortcut.register('CommandOrControl+Shift+Space', showWindow);
 
+  handle('journal:list', () => journal.list());
+  handle('journal:clear', async () => { await journal.clear(); return journal.list(); });
+  handle('connections:check', async () => {
+    const [asr, llm] = await Promise.all([probe(settings.asr), probe(settings.llm)]);
+    return { asr, llm, codex: { connected: Boolean(codex && !codex.closed) }, time: Date.now() };
+  });
+  handle('task:cancel', () => { localAbort?.abort(); return true; });
   handle('settings:get', () => settings);
   handle('settings:save', async value => {
     for (const key of Object.keys(settings)) {
@@ -182,11 +216,16 @@ app.whenReady().then(async () => {
         snapshots.push({...file,path:snapshot});
       }
       returnThreadId = sourceThread;
-      await currentHandoff.send(prompt, snapshots);
-      emit('submitted', 'Waiting for a new reply in the selected conversation');
-      reply = await currentHandoff.waitForReply({ signal: waitAbort.signal });
-      emit('reply', reply);
-      return { reply, relay: relayPrompt(reply) };
+      return await track('handoff', async () => {
+        await currentHandoff.send(prompt, snapshots);
+        emit('submitted', '等待 ChatGPT 新回复');
+        reply = await currentHandoff.waitForReply({ signal: waitAbort.signal });
+        emit('reply', reply);
+        return { reply, relay: relayPrompt(reply) };
+      }, waitAbort.signal);
+    } catch (error) {
+      if (waitAbort.signal.aborted) return { cancelled: true, submitted: currentHandoff.phase === 'sent' };
+      throw error;
     } finally {
       if (staging) await fs.rm(staging,{recursive:true,force:true}).catch(()=>{});
       handoffBusy = false; waitAbort = null;
@@ -197,9 +236,14 @@ app.whenReady().then(async () => {
     if (handoffBusy || !handoff || handoff.phase !== 'sent') throw new Error('No submitted handoff to resume');
     handoffBusy = true; waitAbort = new AbortController();
     try {
-      reply = await handoff.waitForReply({ signal: waitAbort.signal });
-      emit('reply', reply);
-      return { reply, relay: relayPrompt(reply) };
+      return await track('wait', async () => {
+        reply = await handoff.waitForReply({ signal: waitAbort.signal });
+        emit('reply', reply);
+        return { reply, relay: relayPrompt(reply) };
+      }, waitAbort.signal);
+    } catch (error) {
+      if (waitAbort.signal.aborted) return { cancelled: true, submitted: true };
+      throw error;
     } finally { handoffBusy = false; waitAbort = null; }
   });
   handle('codex:send', async text => {
@@ -210,32 +254,27 @@ app.whenReady().then(async () => {
     const thread = await (await codexClient()).read(returnThread);
     if (thread.active) throw new Error('Selected Codex thread is active');
     if (!await confirm('Return feedback to Codex', thread.title + '\n' + thread.id + '\n\n' + text.slice(0, 9000), 'Send prompt')) return { cancelled: true };
-    const result = await (await codexClient()).send(returnThread, text);
-    emit('relayed', 'Codex accepted a new turn');
-    return { turnId: result.turn?.id || null };
-  });
-  handle('voice:transcribe', bytes => transcribe(new Uint8Array(bytes), settings.asr, settings.asrModel));
-  handle('task:run', async text => {
-    let model = settings.llmModel.trim();
-    if (!model) {
-      const response = await fetch(endpoint(settings.llm, '/models'),{redirect:'error',signal:AbortSignal.timeout(10000)});
-      if (!response.ok) throw new Error('Set a local chat model in Settings');
-      const models = await response.json();
-      model = models.data?.[0]?.id;
-      if (!model) throw new Error('The local service has no available models');
-    }
-    const response = await fetch(endpoint(settings.llm, '/chat/completions'), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error',
-      signal: AbortSignal.timeout(90000), body: JSON.stringify({
-        model, messages: [{ role: 'user', content: String(text).slice(0, 50000) }],
-        temperature: 0.2, max_tokens: 512
-      })
+    return track('return', async () => {
+      const result = await (await codexClient()).send(returnThread, text);
+      emit('relayed', 'Codex 已接收新任务');
+      return { turnId: result.turn?.id || null };
     });
-    if (!response.ok) throw new Error('Local model returned HTTP ' + response.status);
-    const result = await response.json();
-    return result.choices?.[0]?.message?.content || '';
   });
-  handle('url:docs', () => shell.openExternal('https://github.com/tyui99/adaptive-desktop'));
+  handle('voice:transcribe', bytes => track('voice', () => transcribe(new Uint8Array(bytes), settings.asr, settings.asrModel)));
+  handle('task:run', async text => {
+    if (localAbort) throw new Error('A local task is already running');
+    localAbort = new AbortController();
+    const signal = localAbort.signal;
+    try {
+      return await track('local', () => complete(settings, text, signal), signal);
+    } catch (error) {
+      if (signal.aborted) return { cancelled: true };
+      throw error;
+    } finally {
+      localAbort = null;
+    }
+  });
+  handle('url:docs', () => shell.openExternal('https://github.com/tyui99/relayfield'));
 });
 app.on('activate', showWindow);
-app.on('before-quit', () => { quitting = true; waitAbort?.abort(); codex?.close(); browser?.close().catch(() => {}); globalShortcut.unregisterAll(); });
+app.on('before-quit', () => { quitting = true; waitAbort?.abort(); localAbort?.abort(); codex?.close(); browser?.close().catch(() => {}); globalShortcut.unregisterAll(); });

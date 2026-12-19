@@ -1,29 +1,32 @@
 <div align="center">
 
-<img src="desktop/assets/icon.png" width="76" alt="Adaptive Desktop icon">
+<img src="desktop/assets/icon.png" width="76" alt="Relayfield icon">
 
-# Adaptive Desktop
+# Relayfield
 
 **A local-first desktop assistant for macOS and Linux.**
 
 Speak or type a task, connect a local model, and bring Codex and ChatGPT into the same workflow.
 
-[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-245c4a?style=flat-square)](LICENSE)
-[![macOS](https://img.shields.io/badge/macOS-Apple_Silicon-3b5048?style=flat-square&logo=apple&logoColor=white)](#quick-start)
-[![Linux](https://img.shields.io/badge/Linux-ARM64-3b5048?style=flat-square&logo=linux&logoColor=white)](#quick-start)
-[![Preview](https://img.shields.io/badge/status-research_preview-8a9b84?style=flat-square)](docs/verification.md)
+[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3b7467?style=flat-square)](LICENSE)
+[![macOS](https://img.shields.io/badge/macOS-Apple_Silicon-34495f?style=flat-square&logo=apple&logoColor=white)](#quick-start)
+[![Linux](https://img.shields.io/badge/Linux-ARM64-34495f?style=flat-square&logo=linux&logoColor=white)](#quick-start)
+[![Preview](https://img.shields.io/badge/status-research_preview-516b83?style=flat-square)](docs/verification.md)
 
 [Quick start](#quick-start) · [Workflow](#codex--chatgpt) · [Verification](docs/verification.md) · [中文](README.zh-CN.md)
 
-<img src="docs/images/hero.webp" alt="Adaptive Desktop research preview with the actual Mac interface" width="100%">
+<img src="docs/images/banner.svg" alt="Relayfield animated project banner" width="100%">
 
 </div>
+
+<img src="docs/images/workspace.png" alt="Relayfield macOS workspace" width="100%">
 
 ## What you can do
 
 | Capability | Current version |
 | --- | --- |
 | **Voice or text** | Record a short utterance with a local ASR endpoint, edit the transcript, and send a task to a local model. |
+| **Task activity** | Check local API connectivity, view timings and persisted task statuses, and stop waiting for a local model response. |
 | **Cross-chat workflows** | Choose a Codex thread and artifacts, send them to a specific ChatGPT chat, and review its reply before returning a prompt. |
 | **Menu bar / tray** | Launch the workspace with a global shortcut and keep it available from the system tray. |
 | **Native state observation** | Read selected window controls via macOS Accessibility and Linux AT-SPI. |
@@ -54,10 +57,12 @@ The workspace accepts text. Use Settings to configure an OpenAI-compatible local
 
 1. Read the official Codex App Server thread list. Pick a thread, inspect its last reply and choose only the intended artifacts (linked files inside the thread's working directory or an explicit file selection).
 2. Paste the exact ChatGPT conversation URL and open it. Sign in normally in the dedicated browser profile, if needed.
-3. Enter the requested review prompt. Review the target and attachment names, then confirm upload/send. The app uses the website's normal file control and waits for a new assistant reply.
+3. Enter the requested review prompt, optionally using the research, code review or paper feedback templates. Review the target and attachment names, then confirm upload/send. The app uses the website's normal file control and waits for a new assistant reply.
 4. Inspect the returned text and edit the follow-up prompt. Confirm to start a new turn in the original selected Codex thread. Active threads are rejected.
 
 The ChatGPT page adapter is experimental and may need an update when the website changes. It uses a visible browser, does not bypass sign-in, and does not claim to expose a public ChatGPT conversation API. It tracks the selected thread and conversation, uses temporary file snapshots, and does not automatically run the returned prompt. An uploading or sending error may leave a draft in the browser. Check the conversation before retrying.
+
+Task history stores task kind, status and timestamps locally. The v0.2 preview adds model endpoint checks, completion timing, task templates and cancellation of the HTTP wait. Server-side cancellation depends on the serving implementation.
 
 The initial release validates the browser handoff using an isolated synthetic page, and validates read access through the actual Codex App Server. A live authenticated ChatGPT handoff and real Codex return turn require your selection and authorization and have not been exercised in the release test.
 

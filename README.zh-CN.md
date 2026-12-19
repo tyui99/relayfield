@@ -1,27 +1,30 @@
 <div align="center">
 
-<img src="desktop/assets/icon.png" width="76" alt="Adaptive Desktop">
+<img src="desktop/assets/icon.png" width="76" alt="Relayfield">
 
-# Adaptive Desktop
+# Relayfield
 
 **面向 macOS 和 Linux 的本地优先桌面协作助手。**
 
 用文字或语音发出任务，连接本地模型，并在 Codex 与 ChatGPT 之间完成文件和任务交接。
 
-[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-245c4a?style=flat-square)](LICENSE)
-[![macOS](https://img.shields.io/badge/macOS-Apple_Silicon-3b5048?style=flat-square&logo=apple&logoColor=white)](#快速开始)
-[![Linux](https://img.shields.io/badge/Linux-ARM64-3b5048?style=flat-square&logo=linux&logoColor=white)](#快速开始)
-[![Preview](https://img.shields.io/badge/status-research_preview-8a9b84?style=flat-square)](docs/verification.md)
+[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3b7467?style=flat-square)](LICENSE)
+[![macOS](https://img.shields.io/badge/macOS-Apple_Silicon-34495f?style=flat-square&logo=apple&logoColor=white)](#快速开始)
+[![Linux](https://img.shields.io/badge/Linux-ARM64-34495f?style=flat-square&logo=linux&logoColor=white)](#快速开始)
+[![Preview](https://img.shields.io/badge/status-research_preview-516b83?style=flat-square)](docs/verification.md)
 
 [快速开始](#快速开始) · [协作流程](#codex-与-chatgpt-协作) · [验证记录](docs/verification.md) · [English](README.md)
 
-<img src="docs/images/hero.webp" width="100%" alt="Adaptive Desktop macOS 实际应用">
+<img src="docs/images/banner.svg" width="100%" alt="Relayfield 动态项目封面">
 
 </div>
+
+<img src="docs/images/workspace.png" alt="Relayfield macOS workspace" width="100%">
 
 ## 当前能力
 
 - **文字和语音输入** — 接入本地语音识别与 OpenAI 兼容模型服务。
+- **运行管理** — 检测模型 API、查看任务历史、耗时和状态，随时停止本地模型请求等待。
 - **跨会话交接** — 从 Codex 选择输出文件，在指定 ChatGPT 会话中审查，等待回复并返回提示词。
 - **桌面入口** — 菜单栏或系统托盘图标，以及全局快捷键。
 - **窗口状态观察** — macOS Accessibility 和 Linux AT-SPI 的只读窗口控件观察。
@@ -49,7 +52,7 @@ Apple Silicon 构建命令为 `npm run package:mac`，Linux 构建命令为 `npm
 
 1. 读取 Codex 会话列表，选择需要继续的线程。
 2. 查看线程输出并选择本次需要审查的附件。
-3. 打开指定 ChatGPT 会话，在独立浏览器中完成登录和确认发送。
+3. 打开指定 ChatGPT 会话，在独立浏览器中完成登录和确认发送。可以用内置实验、代码及论文评审模板编辑请求。
 4. 等待新回复，检查并编辑后续提示词，确认返回原 Codex 线程。
 
 通过官方 Codex App Server 连接本地 CLI。ChatGPT 网页适配使用浏览器中的正常附件控件，网页更新可能影响兼容性。提交和回传需要确认，运行中的 Codex 线程会被拒绝。
@@ -63,6 +66,8 @@ Apple Silicon 构建命令为 `npm run package:mac`，Linux 构建命令为 `npm
 ## 验证状态
 
 macOS 原生窗口、真实本地模型、合成语音流到实际 ASR、Codex 会话读取，以及隔离浏览器中的附件交接已验证。Linux ARM64 已完成应用窗口启动和 AT-SPI 状态观察。实际 ChatGPT 账户完整交接、物理麦克风、Linux 托盘及 Wayland 控制需要继续实测。
+
+v0.2 增加了任务记录、模型连接检测、任务模板和停止等待，Mac 已重新实测。Linux 新版界面及真实 ChatGPT 交接仍待复核。
 
 详见 [验证记录](docs/verification.md)。
 

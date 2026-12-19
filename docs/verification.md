@@ -1,6 +1,16 @@
 # Verification
 
-Initial desktop prototype.
+## Relayfield v0.2 (macOS)
+
+- Eight focused Node tests passed, including metadata-only persistence, interrupted task reload, clearing completed records, local endpoint discovery and abort.
+- Electron window smoke passed for the workspace, handoff, settings and activity views. The actual Codex App Server returned its thread list. Screenshots were captured before any private thread selection.
+- A real local Qwen3-VL-2B-Instruct (4-bit, MLX) answered a short arithmetic prompt. Its result showed measured completion time and was recorded in the task journal. A separate typed handoff request reached the handoff form.
+- Isolated Chrome integration passed for a synthetic attachment and new reply. Live ChatGPT upload and Codex return remain unverified.
+- Unsigned Apple Silicon app build passed. Linux v0.2 deployment and physical microphone input have yet to be retested.
+
+The local model cancellation check verifies the client-side request abort. Compute cancellation depends on the model server.
+
+## Initial desktop prototype
 
 - Python core checks passed on macOS Python 3.13 and Linux ARM64 Python 3.12. The read-only AX/AT-SPI adapters were exercised on isolated AppKit and GTK fixtures.
 - On macOS, Electron native UI smoke exercised navigation and the actual Codex App Server thread listing. Real local inference produced an answer to a short arithmetic task. A typed Codex/ChatGPT handoff request navigated to the handoff workflow.
